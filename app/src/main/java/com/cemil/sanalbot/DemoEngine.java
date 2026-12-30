@@ -3,7 +3,7 @@ import java.util.*;
 
 /** Paper-only futures ledger. Never sends exchange orders. */
 public final class DemoEngine {
- public static final double START_BALANCE=1000,POSITION_NOTIONAL=300,LEVERAGE=15,STOP_MOVE=0.012,TAKE_MOVE=0.024,FEE_RATE=0.0005;
+ public static final double START_BALANCE=1000,POSITION_MARGIN=300,LEVERAGE=15,POSITION_NOTIONAL=POSITION_MARGIN*LEVERAGE,STOP_MOVE=0.012,TAKE_MOVE=0.024,FEE_RATE=0.0005;
  public static final int MAX_POSITIONS=5;
  public static final class Position {
   public final String symbol,side;public final double entry,qty,margin;
@@ -33,10 +33,10 @@ public final class DemoEngine {
   return open(s,side,price,1.0);
  }
  public boolean open(String s,String side,double price,double atrPct){
-  if(s==null||price<=0||positions.containsKey(s)||positions.size()>=MAX_POSITIONS||balance<10)return false;
+  if(s==null||price<=0||positions.containsKey(s)||positions.size()>=MAX_POSITIONS||balance<POSITION_MARGIN)return false;
   if(!("LONG".equals(side)||"SHORT".equals(side)))return false;
-  double margin=POSITION_NOTIONAL/LEVERAGE,notional=POSITION_NOTIONAL;
-  balance-=notional*FEE_RATE;
+  double margin=POSITION_MARGIN,notional=POSITION_NOTIONAL;
+  balance-=margin+notional*FEE_RATE;
   positions.put(s,new Position(s,side,price,notional/price,margin,0,validAtr(atrPct)?atrPct:1.0,0,0));return true;
  }
  public boolean update(String s,double mark){
@@ -65,8 +65,9 @@ public final class DemoEngine {
  private static boolean validAtr(double atrPct){return atrPct>0&&!Double.isNaN(atrPct)&&!Double.isInfinite(atrPct);}
  public void close(Position p,double mark,String reason){
   if(positions.remove(p.symbol)==null)return;
-  double net=unrealized(p,mark)-p.qty*mark*FEE_RATE;balance+=net;
-  history.add(0,new ClosedTrade(p.symbol,p.side,p.entry,mark,net-p.qty*p.entry*FEE_RATE,reason,System.currentTimeMillis()));
+  double grossNet=unrealized(p,mark)-p.qty*mark*FEE_RATE-p.qty*p.entry*FEE_RATE;
+  balance+=p.margin+grossNet;
+  history.add(0,new ClosedTrade(p.symbol,p.side,p.entry,mark,grossNet,reason,System.currentTimeMillis()));
   if(history.size()>300)history.remove(history.size()-1);
  }
  public boolean recentlyClosed(String s,long now){for(ClosedTrade t:history)if(t.symbol.equals(s)&&now-t.time<3600000L)return true;return false;}

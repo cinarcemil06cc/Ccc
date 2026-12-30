@@ -5,12 +5,12 @@
 - `exchangeInfo` ile Binance USDⓈ-M'deki tüm aktif USDT marjinli sürekli sözleşmeleri (listelenen meme coinler dahil) evrene alır; her 30 dakikalık tarama döngüsünde bütün evreni dolaşır. Spot piyasadaki, Binance Futures'ta listelenmeyen veya USDT sürekli sözleşmesi olmayan coinler kapsama girmez.
 - Sinyalleri yalnızca kapanmış 1 saatlik mumlarla üretir. EMA hızlı/yavaş yönü, fiyat-EMA50 ve EMA50-EMA200 trendi, MACD, RSI, göreli hacim ve ATR birlikte analiz edilir; teyit puanı 0-6 aralığındadır.
 - Her tam evren taraması tamamlandığında, en az puan/hacim eşiğini geçen en iyi 5 sembolü sıralar ve listeler. Olağan koşullarda tarama turu yaklaşık 30 dakika sürer.
-- 1.000 USDT sanal bakiye, 15x varsayımsal kaldıraç, en fazla 5 eşzamanlı sanal pozisyon.
+- 1.000 USDT sanal bakiye, her işlem 300 USDT teminat ve 15x kaldıraç, en fazla 5 eşzamanlı sanal pozisyon.
 - 30 günlük sayaç ve sanal bakiye cihazda SharedPreferences ile saklanır.
 - İşlemler yalnızca sanaldır; gerçek emir, API anahtarı veya para çekme özelliği yoktur.
 
 ## Demo varsayımları
-- Her pozisyon 300 USDT nominal açılır; 15x kaldıraçta yaklaşık 20 USDT teminat kullanılır.
+- Her pozisyon 300 USDT teminatla açılır; 15x kaldıraçta nominal büyüklük 4.500 USDT olur.
 - Fiyat aleyhe %1,2 giderse koruyucu stop; lehe %2,4 giderse hedef. Kâr %1'e ulaştıktan sonra ATR'ye göre ayarlanan (en az %1, en çok %4) iz süren stop uygulanır.
 - Açık pozisyonun ters yönünde yeterli puanlı sinyal iki ayrı kapanmış 1 saatlik mumda doğrulanırsa ve tahmini açılış/kapanış ücretlerinden sonra pozisyon kârdaysa kapatılır. Tek mumluk sinyal veya küçük geri çekilme tek başına kapanış oluşturmaz. Ters sinyal zarardaki pozisyonu erken kapatmaz; sabit koruyucu stop çalışmaya devam eder.
 - Açılış/kapanış komisyonu varsayımı işlem nominalinin %0,05'i.
@@ -31,7 +31,7 @@ Bu çalışma ortamında Android SDK/Gradle yüklü değilse gerçek APK derleme
 - Telefonda görünen ad: ÇINAR-06
 - Uygulama simgesi yazısı: CNR
 - Paket kimliği: `com.cemil.sanalbot`
-- Sürüm: 3.3.5
+- Sürüm: 3.3.6
 - Kurulum paketi dosya adı (yeniden adlandırma): `CINAR-06.apk`
 
 ## 3.3.0
@@ -56,9 +56,12 @@ Bu çalışma ortamında Android SDK/Gradle yüklü değilse gerçek APK derleme
 - Stop, hedef, tepe hareket, ATR ve ters-sinyal doğrulama durumları tek kartta sunuldu.
 
 ## 3.3.5
-- Her sanal işlem nominal olarak sabit 300 USDT üzerinden açılır.
-- 15x kaldıraçta yaklaşık 20 USDT teminat kullanılır.
-- Mevcut kayıtlı açık işlemler, uygulama açılışında 300 USDT nominal esasına normalize edilir.
+- Açık işlemler için kalın Net K/Z görünümü ve modern işlem kartları sunuldu.
+
+## 3.3.6
+- Her sanal işlem için 300 USDT teminat ayrılır ve 15x kaldıraç uygulanır.
+- Nominal işlem büyüklüğü 300 x 15 = 4.500 USDT olur.
+- Mevcut kayıtlı açık işlemler 300 USDT teminat ve 4.500 USDT nominal esasına normalize edilir.
 
 ## 3.3.1
 - Tüm aktif USDT-M sürekli sözleşmeleri daha geniş gruplar halinde taranır ve puanına göre sıralanır.

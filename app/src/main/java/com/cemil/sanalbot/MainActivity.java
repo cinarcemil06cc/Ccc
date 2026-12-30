@@ -263,7 +263,8 @@ public class MainActivity extends Activity {
             margin += p.margin;
         }
 
-        balanceText.setText(String.format(Locale.US, "%,.2f USDT", demo.balance() + open));
+        double usedMargin = margin;
+        balanceText.setText(String.format(Locale.US, "%,.2f USDT", demo.balance() + usedMargin + open));
         openPnlText.setText("Açık pozisyon  " + money(open) + "   •   Teminat  " + two(margin) + " USDT");
         long daysLeft = Math.max(0, (Bot.TRIAL_MS - System.currentTimeMillis() + bot.trialStart) / 86400000L);
         trialText.setText(daysLeft + " gün kaldı   •   " +
