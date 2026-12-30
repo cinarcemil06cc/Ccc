@@ -23,9 +23,9 @@
 ## Derleme
 Android Studio, JDK 17+, Android SDK Platform 35 ve Android Gradle Plugin 8.7.3 gerekir.
 Yerel debug derlemesi: `gradle :app:assembleDebug`.
-Kurulum dosyası: `CINAR-06-v3.3.7.apk`.
+Kurulum dosyası: `CINAR-06-v3.3.8.apk`.
 
-GitHub Actions iş akışı `.github/workflows/build-apk.yml` içindedir. `main` veya `master` dalına push edildiğinde debug APK oluşturur ve `CINAR-06-v3.3.7-apk` artifact'i olarak yayımlar. APK'yı artifact ZIP'inden çıkarıp kurun. CI debug anahtarı her derlemede değiştiğinden güncelleme sırasında imza uyuşmazlığı olabilir; bu durumda eski uygulamayı kaldırıp yeni APK'yı kurun.
+GitHub Actions iş akışı `.github/workflows/build-apk.yml` içindedir. `main` veya `master` dalına push edildiğinde debug APK oluşturur ve `CINAR-06-v3.3.8-apk` artifact'i olarak yayımlar. APK'yı artifact ZIP'inden çıkarıp kurun. CI debug anahtarı her derlemede değiştiğinden güncelleme sırasında imza uyuşmazlığı olabilir; bu durumda eski uygulamayı kaldırıp yeni APK'yı kurun.
 
 ## Test sınırı
 Bu çalışma ortamında Android SDK/Gradle yüklü değilse gerçek APK derlemesi ve fiziksel cihaz testi yapılamaz. GitHub Actions başarılı olursa APK artifact olarak indirilebilir. İlk kurulumda internet erişimi gerekir.
@@ -34,7 +34,7 @@ Bu çalışma ortamında Android SDK/Gradle yüklü değilse gerçek APK derleme
 - Telefonda görünen ad: ÇINAR-06
 - Uygulama simgesi yazısı: CNR
 - Paket kimliği: `com.cemil.sanalbot`
-- Sürüm: 3.3.7
+- Sürüm: 3.3.8
 - Kurulum paketi dosya adı (yeniden adlandırma): `CINAR-06.apk`
 
 ## 3.3.0
@@ -47,6 +47,10 @@ Bu çalışma ortamında Android SDK/Gradle yüklü değilse gerçek APK derleme
 - EMA50/200, MACD, RSI, ATR ve göreli hacim teyitlerini 0-6 puanlı analizde birleştirir.
 - ATR'ye göre iz süren stop ve iki farklı kapanmış mumla doğrulanan kârlı ters-sinyal çıkışı ekler.
 - Açık pozisyonlarda ters-sinyal doğrulama durumu ve ATR bilgisi kalıcı olarak saklanır.
+
+## 3.3.8
+- Piyasa, pozisyon ve performans ekranları profesyonel koyu temalı dashboard olarak yenilendi.
+- Portföy özeti, canlı tarama durumu, filtreler, sinyal kartları, performans metrikleri ve işlem geçmişi görsel olarak ayrıştırıldı.
 
 ## 3.3.1
 - Tüm aktif USDT-M sürekli sözleşmeleri daha geniş gruplar halinde taranır ve puanına göre sıralanır.

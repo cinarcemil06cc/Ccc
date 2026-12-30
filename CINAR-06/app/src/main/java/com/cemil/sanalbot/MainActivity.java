@@ -1,74 +1,291 @@
 package com.cemil.sanalbot;
-import android.app.*;import android.content.*;import android.graphics.*;import android.graphics.drawable.GradientDrawable;import android.os.*;import android.view.*;import android.widget.*;
-import org.json.*;import java.io.*;import java.net.*;import java.util.*;import java.util.concurrent.*;
 
-/** Binance public-data scanner with local paper trading only. */
+import android.app.*;
+import android.content.*;
+import android.graphics.*;
+import android.graphics.drawable.GradientDrawable;
+import android.os.*;
+import android.view.*;
+import android.widget.*;
+import java.util.*;
+
+/** Premium dark dashboard for the local paper-trading scanner. */
 public class MainActivity extends Activity {
- static final int BG=0xFF0B1118,CARD=0xFF141D27,TXT=0xFFE8EEF4,DIM=0xFF8A9BAD,UP=0xFF3DCB91,DOWN=0xFFF06A72,ACC=0xFFE0B35A;
+ static final int BG=0xFF090F16,SURFACE=0xFF111B26,CARD=0xFF142230,RAISED=0xFF1A2B3A;
+ static final int TXT=0xFFF2F6F9,DIM=0xFF91A2B2,FAINT=0xFF647789,TEAL=0xFF4DDBB2;
+ static final int UP=0xFF4DDBB2,DOWN=0xFFFF7185,ACC=0xFFFFC66D,LINE=0xFF263746;
  static final String[] TABS={"Piyasa","Pozisyonlar","Performans"};
- Bot bot;DemoEngine demo;Map<String,Double> marks;Map<String,Bot.Row> rows;int tab;boolean onlySignals;
-LinearLayout body,nav;TextView status,equity,sub;Button toggle;
-String marketFilter="Tümü";
+ Bot bot;DemoEngine demo;Map<String,Double> marks;Map<String,Bot.Row> rows;
+ int tab;boolean onlySignals;String marketFilter="Tümü";
+ LinearLayout body,nav;TextView equity,portfolioMeta,status,statusPill,runButton,openPnl,openCount,serviceHint;
 
- @Override public void onCreate(Bundle b){super.onCreate(b);bot=Bot.of(this);demo=bot.demo;marks=bot.marks;rows=bot.rows;getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
-  LinearLayout root=col();root.setBackgroundColor(BG);root.setFitsSystemWindows(true);root.setPadding(dp(16),dp(12),dp(16),0);
-  root.addView(text("ÇINAR-06  •  SANAL İŞLEM",12,ACC));equity=text("",30,TXT);root.addView(equity);sub=text("",13,DIM);root.addView(sub);status=text("",12,DIM);root.addView(status);
-  toggle=button("",v->{if(bot.running)BotService.stop(this,"Duraklatıldı.");else if(bot.expired()){bot.note="30 günlük deneme süresi doldu.";render();}else BotService.start(this);});root.addView(toggle);
-  nav=new LinearLayout(this);nav.setBackground(shape(CARD));nav.setPadding(dp(4),dp(4),dp(4),dp(4));LinearLayout.LayoutParams navP=new LinearLayout.LayoutParams(-1,-2);navP.topMargin=dp(10);navP.bottomMargin=dp(8);root.addView(nav,navP);
-  ScrollView sc=new ScrollView(this);body=col();sc.addView(body);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);
-  if(Build.VERSION.SDK_INT>=33)requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},1);}
+ @Override public void onCreate(Bundle state){
+  super.onCreate(state);bot=Bot.of(this);demo=bot.demo;marks=bot.marks;rows=bot.rows;
+  getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
+  if(Build.VERSION.SDK_INT>=29){getWindow().getDecorView().setSystemUiVisibility(0);}
+  LinearLayout root=vertical();root.setBackgroundColor(BG);root.setFitsSystemWindows(true);
+  root.setPadding(dp(20),dp(10),dp(20),dp(8));
+  root.addView(header(),matchWrap());
+  root.addView(portfolioCard(),new LinearLayout.LayoutParams(-1,-2));
+  root.addView(servicePanel(),new LinearLayout.LayoutParams(-1,-2));
+  ScrollView sc=new ScrollView(this);sc.setClipToPadding(false);sc.setFillViewport(false);
+  sc.setVerticalScrollBarEnabled(false);body=vertical();sc.addView(body);
+  root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
+  nav=horizontal();nav.setPadding(dp(5),dp(5),dp(5),dp(5));nav.setBackground(rounded(SURFACE,18,LINE));
+  LinearLayout.LayoutParams navParams=new LinearLayout.LayoutParams(-1,-2);navParams.topMargin=dp(10);root.addView(nav,navParams);
+  setContentView(root);
+  if(Build.VERSION.SDK_INT>=33)requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},1);
+ }
+
  @Override protected void onStart(){super.onStart();bot.listener=this::render;if(bot.prefs().getBoolean("run",false)&&!bot.running)BotService.start(this);render();}
  @Override protected void onStop(){bot.listener=null;super.onStop();}
- int dp(int n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
- LinearLayout col(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
- TextView text(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setPadding(0,dp(3),0,dp(3));return t;}
- GradientDrawable shape(int c){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(12));return d;}
- Button button(String s,View.OnClickListener l){Button b=new Button(this);b.setText(s);b.setAllCaps(false);b.setTextColor(TXT);b.setBackground(shape(CARD));b.setPadding(dp(12),dp(10),dp(12),dp(10));b.setMinHeight(dp(44));b.setOnClickListener(l);return b;}
- void card(String title,String detail,int color,View.OnClickListener l){LinearLayout c=col();c.setBackground(shape(CARD));c.setPadding(dp(16),dp(12),dp(16),dp(12));GradientDrawable border=new GradientDrawable();border.setColor(CARD);border.setCornerRadius(dp(12));border.setStroke(dp(1),0x22FFFFFF);c.setBackground(border);c.addView(text(title,16,color));c.addView(text(detail,13,DIM));c.setOnClickListener(l);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(8);body.addView(c,p);}
+
+ int dp(float n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
+ LinearLayout vertical(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
+ LinearLayout horizontal(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.HORIZONTAL);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
+ LinearLayout.LayoutParams matchWrap(){return new LinearLayout.LayoutParams(-1,-2);}
+ GradientDrawable rounded(int color,float radius,int stroke){
+  GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));
+  if(stroke!=0)d.setStroke(dp(1),stroke);return d;
+ }
+ GradientDrawable gradient(float radius,int start,int end){
+  GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{start,end});
+  d.setCornerRadius(dp(radius));d.setStroke(dp(1),0x5545B99E);return d;
+ }
+ TextView text(String value,int size,int color){
+  TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);
+  t.setFontFeatureSettings("kern");t.setIncludeFontPadding(false);return t;
+ }
+ TextView label(String value,int size,int color){
+  TextView t=text(value,size,color);t.setLetterSpacing(.08f);t.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));return t;
+ }
+ TextView control(String value,int color,int background,Runnable action){
+  TextView t=text(value,13,color);t.setGravity(Gravity.CENTER);t.setPadding(dp(14),dp(11),dp(14),dp(11));
+  t.setBackground(rounded(background,14,0));t.setClickable(true);t.setFocusable(true);
+  t.setOnClickListener(v->action.run());return t;
+ }
+ LinearLayout header(){
+  LinearLayout h=horizontal();h.setPadding(0,dp(8),0,dp(15));
+  TextView mark=label("C",19,BG);mark.setGravity(Gravity.CENTER);mark.setBackground(rounded(TEAL,14,0));
+  LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(dp(42),dp(42));h.addView(mark,mp);
+  LinearLayout brand=vertical();brand.setPadding(dp(11),0,0,0);
+  brand.addView(label("ÇINAR-06",17,TXT));TextView caption=label("S A N A L   P İ Y A S A",9,FAINT);
+  LinearLayout.LayoutParams cp=matchWrap();cp.topMargin=dp(4);brand.addView(caption,cp);h.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
+  statusPill=text("●  BEKLEMEDE",10,DIM);statusPill.setGravity(Gravity.CENTER);statusPill.setPadding(dp(11),dp(8),dp(11),dp(8));
+  statusPill.setBackground(rounded(RAISED,20,LINE));h.addView(statusPill);return h;
+ }
+ LinearLayout portfolioCard(){
+  LinearLayout card=vertical();card.setPadding(dp(20),dp(18),dp(20),dp(17));card.setBackground(gradient(23,0xFF153345,0xFF13232F));
+  LinearLayout top=horizontal();top.addView(label("SANAL PORTFÖY",10,0xFFA8C5D0),new LinearLayout.LayoutParams(0,-2,1));
+  TextView demoTag=text("DEMO",10,ACC);demoTag.setGravity(Gravity.CENTER);demoTag.setPadding(dp(10),dp(5),dp(10),dp(5));demoTag.setBackground(rounded(0x33FFC66D,20,0));top.addView(demoTag);card.addView(top);
+  equity=text("—",30,TXT);equity.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));
+  LinearLayout.LayoutParams ep=matchWrap();ep.topMargin=dp(12);card.addView(equity,ep);
+  portfolioMeta=text("",12,0xFFB4C4CE);LinearLayout.LayoutParams sm=matchWrap();sm.topMargin=dp(8);card.addView(portfolioMeta,sm);
+  View divider=new View(this);divider.setBackgroundColor(0x3346BBA3);LinearLayout.LayoutParams dpv=new LinearLayout.LayoutParams(-1,dp(1));dpv.topMargin=dp(16);dpv.bottomMargin=dp(13);card.addView(divider,dpv);
+  LinearLayout stats=horizontal();
+  LinearLayout left=vertical();left.addView(label("AÇIK K/Z",9,0xFFA8C5D0));openPnl=text("—",14,TXT);LinearLayout.LayoutParams lp=matchWrap();lp.topMargin=dp(6);left.addView(openPnl,lp);
+  LinearLayout right=vertical();right.setGravity(Gravity.END);right.addView(label("AÇIK POZİSYON",9,0xFFA8C5D0));openCount=text("0 / 3",14,TXT);LinearLayout.LayoutParams rp=matchWrap();rp.topMargin=dp(6);right.addView(openCount,rp);
+  stats.addView(left,new LinearLayout.LayoutParams(0,-2,1));stats.addView(right,new LinearLayout.LayoutParams(0,-2,1));card.addView(stats);
+  LinearLayout.LayoutParams p=matchWrap();p.bottomMargin=dp(12);card.setElevation(dp(2));return card;
+ }
+ LinearLayout servicePanel(){
+  LinearLayout panel=horizontal();panel.setPadding(dp(13),dp(11),dp(12),dp(11));panel.setBackground(rounded(SURFACE,17,LINE));
+  LinearLayout info=vertical();status=label("Tarama başlatılmadı",12,TXT);info.addView(status);
+  serviceHint=text("1 saat / 4 saat çoklu teyit",10,DIM);LinearLayout.LayoutParams hp=matchWrap();hp.topMargin=dp(4);info.addView(serviceHint,hp);
+  panel.addView(info,new LinearLayout.LayoutParams(0,-2,1));
+  runButton=control("BAŞLAT",BG,TEAL,()->{if(bot.running)BotService.stop(this,"Duraklatıldı.");else if(bot.expired()){bot.note="30 günlük deneme süresi doldu.";render();}else BotService.start(this);});
+  runButton.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));runButton.setPadding(dp(17),dp(12),dp(17),dp(12));panel.addView(runButton);
+  LinearLayout.LayoutParams p=matchWrap();p.bottomMargin=dp(13);return panel;
+ }
+ void render(){
+  double open=0,margin=0;for(DemoEngine.Position p:demo.positions()){Double m=marks.get(p.symbol);if(m!=null)open+=demo.unrealized(p,m);margin+=p.margin;}
+  equity.setText(String.format(Locale.US,"%,.2f USDT",demo.balance()+open));
+  openPnl.setText(money(open));openPnl.setTextColor(open<0?DOWN:UP);
+  openCount.setText(demo.openCount()+" / "+DemoEngine.MAX_POSITIONS);
+  long days=Math.max(0,(Bot.TRIAL_MS-System.currentTimeMillis()+bot.trialStart)/86400000L);
+  portfolioMeta.setText("Kullanılabilir "+String.format(Locale.US,"%,.2f",demo.balance())+" USDT   ·   "+days+" gün deneme");
+  status.setText(bot.note.length()>48?bot.note.substring(0,45)+"…":bot.note);
+  status.setTextColor(bot.running?TEAL:DIM);
+  serviceHint.setText(bot.running?"Canlı takip · fiyatlar 15 sn'de bir":"1 saat / 4 saat çoklu teyit");
+  runButton.setText(bot.running?"DURAKLAT":"TARAMAYI BAŞLAT");
+  runButton.setTextColor(bot.running?TXT:BG);runButton.setBackground(rounded(bot.running?0xFF263746:TEAL,14,0));
+  statusPill.setText(bot.running?"●  CANLI":"●  BEKLEMEDE");
+  statusPill.setTextColor(bot.running?TEAL:DIM);statusPill.setBackground(rounded(bot.running?0x222DE2B1:RAISED,20,bot.running?0x554DDBB2:LINE));
+  nav.removeAllViews();
+  for(int i=0;i<TABS.length;i++){
+   final int selected=i;TextView item=text(TABS[i],11,i==tab?TXT:DIM);item.setGravity(Gravity.CENTER);
+   item.setPadding(dp(5),dp(12),dp(5),dp(12));item.setBackground(rounded(i==tab?RAISED:0,14,0));
+   item.setOnClickListener(v->{tab=selected;render();});nav.addView(item,new LinearLayout.LayoutParams(0,-2,1));
+  }
+  body.removeAllViews();if(tab==0)market();else if(tab==1)positions();else performance();
+ }
+ void sectionHeader(String title,String detail){
+  LinearLayout row=horizontal();LinearLayout titles=vertical();titles.addView(label(title,18,TXT));
+  TextView sub=text(detail,11,DIM);LinearLayout.LayoutParams sp=matchWrap();sp.topMargin=dp(5);titles.addView(sub,sp);
+  row.addView(titles,new LinearLayout.LayoutParams(0,-2,1));body.addView(row);
+  LinearLayout.LayoutParams p=matchWrap();p.topMargin=dp(10);p.bottomMargin=dp(12);row.setLayoutParams(p);
+ }
+ void addGap(int height){View v=new View(this);body.addView(v,new LinearLayout.LayoutParams(1,dp(height)));}
+ void addCard(View v){LinearLayout.LayoutParams p=matchWrap();p.bottomMargin=dp(10);body.addView(v,p);}
+ void market(){
+  sectionHeader("Piyasa görünümü",bot.total+" sözleşme tarama evreninde");
+  LinearLayout actions=horizontal();
+  TextView filter=control("YÖN  "+marketFilter,TXT,RAISED,()->{
+   marketFilter="Tümü".equals(marketFilter)?"LONG":"LONG".equals(marketFilter)?"SHORT":"SHORT".equals(marketFilter)?"BEKLE":"Tümü";render();
+  });
+  actions.addView(filter,new LinearLayout.LayoutParams(0,-2,1));
+  TextView settings=control("AYARLAR",TXT,SURFACE,()->signalSettings());LinearLayout.LayoutParams setp=new LinearLayout.LayoutParams(-2,-2);setp.leftMargin=dp(8);actions.addView(settings,setp);
+  addCard(actions);
+  TextView toggleSignals=control(onlySignals?"●  Sinyaller":"○  Tüm analizler",onlySignals?TEAL:DIM,SURFACE,()->{onlySignals=!onlySignals;render();});
+  addCard(toggleSignals);
+  sectionHeader("Öne çıkanlar",bot.topFiveUpdatedAt==0?"İlk tarama tamamlanınca güncellenecek":String.format(Locale.US,"Güncellendi %1$td %1$tb · %1$tR",bot.topFiveUpdatedAt));
+  if(bot.topFive.isEmpty())emptyState("Henüz fırsat yok","Sistem, tüm teyit koşulları sağlanan pariteleri burada gösterecek.");
+  for(int i=0;i<bot.topFive.size();i++)addCard(marketRow(bot.topFive.get(i),i+1));
+  addGap(8);sectionHeader("İzlenen varlıklar",rows.size()+" analiz edilmiş parite");
+  List<Bot.Row> list=new ArrayList<>(rows.values());
+  Collections.sort(list,(a,b)->{int c=Integer.compare(b.score(),a.score());if(c!=0)return c;c=Double.compare(b.vol,a.vol);return c!=0?c:a.sym.compareTo(b.sym);});
+  int shown=0;for(Bot.Row r:list){
+   if(onlySignals&&"BEKLE".equals(r.signal))continue;
+   if(!"Tümü".equals(marketFilter)&&!r.signal.equals(marketFilter))continue;
+   if(!r.h4Confirmed||r.score()<bot.minScore||r.vol<bot.minVolume)continue;
+   addCard(marketRow(r,0));shown++;
+  }
+  if(rows.isEmpty()||shown==0)emptyState(rows.isEmpty()?"Analiz verisi yok":"Bu filtrede sonuç yok",rows.isEmpty()?"Taramayı başlatınca piyasa analizleri burada görünür.":"Filtreleri değiştirin veya piyasa taramasının tamamlanmasını bekleyin.");
+ }
+ LinearLayout marketRow(Bot.Row r,int rank){
+  LinearLayout card=horizontal();card.setPadding(dp(14),dp(13),dp(14),dp(13));card.setBackground(rounded(CARD,17,LINE));
+  TextView marker=text(rank>0?String.format(Locale.US,"%02d",rank):"●",rank>0?11:13,rank>0?ACC:(r.signal.equals("LONG")?UP:r.signal.equals("SHORT")?DOWN:DIM));
+  marker.setGravity(Gravity.CENTER);marker.setBackground(rounded(rank>0?0x22FFC66D:0x221AFFFFFF,12,0));
+  LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(dp(37),dp(37));card.addView(marker,mp);
+  LinearLayout center=vertical();center.setPadding(dp(11),0,dp(8),0);
+  center.addView(label(r.sym,14,TXT));TextView meta=text("RSI "+two(r.rsi)+"  ·  Hacim "+two(r.vol)+"x  ·  "+r.score()+"/6",10,DIM);
+  LinearLayout.LayoutParams metap=matchWrap();metap.topMargin=dp(5);center.addView(meta,metap);card.addView(center,new LinearLayout.LayoutParams(0,-2,1));
+  LinearLayout right=vertical();right.setGravity(Gravity.END);right.addView(label(num(r.price),12,TXT));
+  TextView badge=text(r.signal,9,r.signal.equals("LONG")?UP:r.signal.equals("SHORT")?DOWN:DIM);badge.setGravity(Gravity.CENTER);badge.setPadding(dp(8),dp(4),dp(8),dp(4));
+  badge.setBackground(rounded(r.signal.equals("LONG")?0x2239D8AA:r.signal.equals("SHORT")?0x22FF7185:0x22364756,20,0));
+  LinearLayout.LayoutParams bp=matchWrap();bp.topMargin=dp(6);right.addView(badge,bp);card.addView(right);
+  card.setOnClickListener(v->detail(r));return card;
+ }
+ void positions(){
+  sectionHeader("Pozisyonlar",demo.openCount()+" açık · sanal portföy");
+  LinearLayout summary=vertical();summary.setPadding(dp(17),dp(15),dp(17),dp(15));summary.setBackground(rounded(SURFACE,18,LINE));
+  summary.addView(label("KULLANILABİLİR BAKİYE",9,DIM));TextView balance=text(String.format(Locale.US,"%,.2f USDT",demo.balance()),20,TXT);
+  LinearLayout.LayoutParams bp=matchWrap();bp.topMargin=dp(7);summary.addView(balance,bp);addCard(summary);
+  if(demo.openCount()==0){emptyState("Açık pozisyon yok","Uygun bir sinyal onaylandığında pozisyon burada listelenir.");return;}
+  for(DemoEngine.Position p:demo.positions()){
+   Double mark=marks.get(p.symbol);double pl=mark==null?0:demo.unrealized(p,mark);double direction=p.side.equals("LONG")?1:-1;
+   LinearLayout card=vertical();card.setPadding(dp(16),dp(15),dp(16),dp(14));card.setBackground(rounded(CARD,18,LINE));
+   LinearLayout head=horizontal();head.addView(label(p.symbol,16,TXT),new LinearLayout.LayoutParams(0,-2,1));
+   TextView side=text(p.side,9,p.side.equals("LONG")?UP:DOWN);side.setGravity(Gravity.CENTER);side.setPadding(dp(9),dp(5),dp(9),dp(5));
+   side.setBackground(rounded(p.side.equals("LONG")?0x2239D8AA:0x22FF7185,20,0));head.addView(side);card.addView(head);
+   LinearLayout values=horizontal();TextView value=text(mark==null?"Fiyat bekleniyor":money(pl),18,pl<0?DOWN:UP);
+   value.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));values.addView(value,new LinearLayout.LayoutParams(0,-2,1));
+   TextView entry=text("GİRİŞ  "+num(p.entry),10,DIM);values.addView(entry);LinearLayout.LayoutParams vp=matchWrap();vp.topMargin=dp(13);card.addView(values,vp);
+   TextView details=text("Piyasa "+(mark==null?"—":num(mark))+"    ·    Stop "+num(p.entry*(1-direction*DemoEngine.STOP_MOVE))+"    ·    Hedef "+num(p.entry*(1+direction*DemoEngine.TAKE_MOVE)),10,DIM);
+   LinearLayout.LayoutParams dpv=matchWrap();dpv.topMargin=dp(8);card.addView(details,dpv);
+   LinearLayout.LayoutParams cp=matchWrap();cp.topMargin=dp(13);card.addView(rule(),cp);
+   TextView close=control("POZİSYONU KAPAT",TXT,RAISED,()->{
+    Double now=marks.get(p.symbol);if(now!=null&&bot.running)confirm(p.symbol+" güncel fiyattan kapatılsın mı?",()->{demo.close(p,marks.get(p.symbol),"ELLE");bot.save();render();});
+    else Toast.makeText(this,"Güncel fiyat için taramayı başlatın.",Toast.LENGTH_SHORT).show();
+   });
+   LinearLayout.LayoutParams closep=matchWrap();closep.topMargin=dp(12);card.addView(close,closep);addCard(card);
+  }
+ }
+ View rule(){View v=new View(this);v.setBackgroundColor(LINE);return v;}
+ void performance(){
+  double[] stats=demo.stats();sectionHeader("Performans",demo.trades()+" kapanmış işlem");
+  LinearLayout hero=vertical();hero.setPadding(dp(18),dp(18),dp(18),dp(17));hero.setBackground(gradient(20,0xFF19364A,0xFF142735));
+  hero.addView(label("KAZANMA ORANI",9,0xFFA8C5D0));TextView rate=text(demo.trades()==0?"—":"%"+two(stats[0]),36,TXT);
+  rate.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));LinearLayout.LayoutParams rp=matchWrap();rp.topMargin=dp(8);hero.addView(rate,rp);
+  TextView rateHint=text(demo.trades()==0?"İlk kapanan işlemlerden sonra hesaplanır":demo.history().size()+" işlem üzerinden",11,0xFFA8C5D0);
+  LinearLayout.LayoutParams hp=matchWrap();hp.topMargin=dp(5);hero.addView(rateHint,hp);addCard(hero);
+  LinearLayout pair=horizontal();pair.addView(metricCard("NET K/Z",money(stats[1]),stats[1]<0?DOWN:UP),new LinearLayout.LayoutParams(0,-2,1));
+  View spacer=new View(this);pair.addView(spacer,new LinearLayout.LayoutParams(dp(9),1));
+  pair.addView(metricCard("KÂR FAKTÖRÜ",Double.isNaN(stats[2])?"—":two(stats[2]),TXT),new LinearLayout.LayoutParams(0,-2,1));addCard(pair);
+  LinearLayout pair2=horizontal();pair2.addView(metricCard("İŞLEM SAYISI",Integer.toString(demo.trades()),TXT),new LinearLayout.LayoutParams(0,-2,1));
+  View spacer2=new View(this);pair2.addView(spacer2,new LinearLayout.LayoutParams(dp(9),1));
+  pair2.addView(metricCard("MAKS. DÜŞÜŞ","%"+two(stats[3]),stats[3]>10?DOWN:TXT),new LinearLayout.LayoutParams(0,-2,1));addCard(pair2);
+  sectionHeader("Özsermaye eğrisi","Gerçekleşmiş sanal bakiye");
+  final List<Double> curve=demo.curve();View chart=new View(this){
+   final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+   @Override protected void onDraw(Canvas canvas){
+    super.onDraw(canvas);float left=dp(12),right=getWidth()-dp(12),top=dp(12),bottom=getHeight()-dp(12);
+    paint.setColor(LINE);paint.setStrokeWidth(dp(1));canvas.drawLine(left,(top+bottom)/2,right,(top+bottom)/2,paint);
+    if(curve.size()<2)return;
+    double low=Collections.min(curve),high=Collections.max(curve),span=Math.max(1,high-low);
+    Path path=new Path();for(int i=0;i<curve.size();i++){float x=left+(right-left)*i/(curve.size()-1);
+     float y=(float)(bottom-(bottom-top)*(curve.get(i)-low)/span);if(i==0)path.moveTo(x,y);else path.lineTo(x,y);}
+    paint.setColor(TEAL);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(dp(2.5f));paint.setStrokeCap(Paint.Cap.ROUND);paint.setStrokeJoin(Paint.Join.ROUND);canvas.drawPath(path,paint);paint.setStyle(Paint.Style.FILL);
+   }
+  };
+  chart.setBackground(rounded(SURFACE,18,LINE));addCard(chart);LinearLayout.LayoutParams chp=(LinearLayout.LayoutParams)chart.getLayoutParams();chp.height=dp(155);chart.setLayoutParams(chp);
+  sectionHeader("Son işlemler","En yeni kapanışlar");
+  if(demo.trades()==0)emptyState("Henüz işlem geçmişi yok","İşlemler kapandığında sonuçları burada görebilirsiniz.");
+  for(DemoEngine.ClosedTrade t:demo.history().subList(0,Math.min(20,demo.trades())))addCard(tradeRow(t));
+  TextView reset=control("DEMO VERİLERİNİ SIFIRLA",DOWN,SURFACE,()->confirm("Bakiye, açık pozisyonlar ve işlem geçmişi kalıcı olarak silinsin mi?",()->{
+   BotService.stop(this,"Demo sıfırlandı.");demo.reset();bot.save();render();
+  }));LinearLayout.LayoutParams resetp=matchWrap();resetp.topMargin=dp(8);body.addView(reset,resetp);
+ }
+ View metricCard(String title,String value,int color){
+  LinearLayout c=vertical();c.setPadding(dp(13),dp(13),dp(12),dp(14));c.setBackground(rounded(CARD,16,LINE));
+  c.addView(label(title,9,DIM));TextView v=text(value,15,color);v.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));
+  LinearLayout.LayoutParams p=matchWrap();p.topMargin=dp(9);c.addView(v,p);return c;
+ }
+ View tradeRow(DemoEngine.ClosedTrade t){
+  LinearLayout c=horizontal();c.setPadding(dp(14),dp(13),dp(14),dp(13));c.setBackground(rounded(CARD,16,LINE));
+  LinearLayout left=vertical();left.addView(label(t.symbol,13,TXT));TextView details=text(t.side+"  ·  "+t.reason,10,DIM);
+  LinearLayout.LayoutParams dpv=matchWrap();dpv.topMargin=dp(5);left.addView(details,dpv);c.addView(left,new LinearLayout.LayoutParams(0,-2,1));
+  LinearLayout right=vertical();right.setGravity(Gravity.END);right.addView(label(money(t.pnl),12,t.pnl<0?DOWN:UP));
+  if(t.time>0){TextView date=text(String.format(Locale.US,"%1$td %1$tb · %1$tR",t.time),9,DIM);LinearLayout.LayoutParams dt=matchWrap();dt.topMargin=dp(5);right.addView(date,dt);}
+  c.addView(right);return c;
+ }
+ void emptyState(String title,String message){
+  LinearLayout box=vertical();box.setGravity(Gravity.CENTER);box.setPadding(dp(20),dp(24),dp(20),dp(24));box.setBackground(rounded(SURFACE,18,LINE));
+  TextView icon=label("—",20,TEAL);icon.setGravity(Gravity.CENTER);box.addView(icon);
+  TextView t=label(title,14,TXT);t.setGravity(Gravity.CENTER);LinearLayout.LayoutParams tp=matchWrap();tp.topMargin=dp(9);box.addView(t,tp);
+  TextView msg=text(message,11,DIM);msg.setGravity(Gravity.CENTER);LinearLayout.LayoutParams mp=matchWrap();mp.topMargin=dp(6);box.addView(msg,mp);addCard(box);
+ }
  static String num(double n){return String.format(Locale.US,Math.abs(n)>=100?"%,.2f":Math.abs(n)>=1?"%.4f":"%.8f",n);}
  static String money(double n){return String.format(Locale.US,"%+,.2f USDT",n);}
- static String two(double n){return Double.isNaN(n)?"—":String.format(Locale.US,"%.2f",n);}
- static int tone(String s){return "LONG".equals(s)?UP:"SHORT".equals(s)?DOWN:TXT;}
-
- void render(){double open=0,margin=0;for(DemoEngine.Position p:demo.positions()){Double m=marks.get(p.symbol);if(m!=null)open+=demo.unrealized(p,m);margin+=p.margin;}
-  equity.setText(String.format(Locale.US,"%,.2f USDT",demo.balance()+open));sub.setText("Açık K/Z "+money(open)+"  •  Teminat "+two(margin)+"  •  "+Math.max(0,(Bot.TRIAL_MS-System.currentTimeMillis()+bot.trialStart)/86400000L)+" gün kaldı\nBaşarı: "+(demo.trades()==0?"henüz işlem yok":"%"+two(demo.stats()[0])+" ("+demo.trades()+" işlem)"));
-  status.setText(bot.note);toggle.setText(bot.running?"Taramayı duraklat":"Taramayı başlat");toggle.setBackground(shape(bot.running?0xFF2A3036:0xFF1E6B57));toggle.setTextColor(TXT);
-  nav.removeAllViews();for(int i=0;i<3;i++){final int n=i;Button b=button(TABS[i],v->{tab=n;render();});b.setTextSize(12);b.setTextColor(i==tab?ACC:DIM);b.setBackground(shape(i==tab?0xFF263549:CARD));nav.addView(b,new LinearLayout.LayoutParams(0,-2,1));}
-  body.removeAllViews();if(tab==0)market();else if(tab==1)positions();else performance();}
- void market(){LinearLayout tools=new LinearLayout(this);tools.setOrientation(LinearLayout.HORIZONTAL);
-  tools.addView(button("Yön: "+marketFilter,v->{marketFilter="Tümü".equals(marketFilter)?"LONG":"LONG".equals(marketFilter)?"SHORT":"SHORT".equals(marketFilter)?"BEKLE":"Tümü";render();}),new LinearLayout.LayoutParams(0,-2,1));
-  tools.addView(button("Sinyal ayarları",v->signalSettings()),new LinearLayout.LayoutParams(0,-2,1));body.addView(tools);
-  body.addView(button(onlySignals?"Gösterim: yalnızca sinyaller":"Gösterim: tümü",v->{onlySignals=!onlySignals;render();}));
-  List<Bot.Row> l=new ArrayList<>(rows.values());Collections.sort(l,(a,b)->{int rank=Integer.compare(b.score(),a.score());if(rank!=0)return rank;rank=Double.compare(b.vol,a.vol);if(rank!=0)return rank;rank=Double.compare(Math.abs(b.rsi-(b.signal.equals("LONG")?60:40)),Math.abs(a.rsi-(a.signal.equals("LONG")?60:40)));return rank!=0?-rank:a.sym.compareTo(b.sym);});
-  card("Her 30 dakikada en iyi 5",bot.topFiveUpdatedAt==0?"İlk tam piyasa taraması bekleniyor.":String.format(Locale.US,"Son güncelleme %1$td.%1$tm %1$tR",bot.topFiveUpdatedAt),ACC,null);
-  for(int i=0;i<bot.topFive.size();i++){Bot.Row r=bot.topFive.get(i);final Bot.Row item=r;card((i+1)+".  "+r.sym+"   "+r.signal+"  "+r.score+"/6",num(r.price)+"  •  RSI "+two(r.rsi)+"  •  ATR %"+two(r.atr)+"  •  Hacim "+two(r.vol)+"x",tone(r.signal),v->detail(item));}
-  for(Bot.Row r:l){if(onlySignals&&"BEKLE".equals(r.signal))continue;if(!"Tümü".equals(marketFilter)&&!r.signal.equals(marketFilter))continue;if(!r.h4Confirmed||r.score()<bot.minScore||r.vol<bot.minVolume)continue;card(r.sym+"   "+r.signal+("BEKLE".equals(r.signal)?"":"  "+r.score()+"/6"),num(r.price)+"  •  RSI "+two(r.rsi)+"  •  ATR %"+two(r.atr)+"  •  Hacim "+two(r.vol)+"x"+"  •  4s "+(r.h4Confirmed?"onaylı":"bekle"),tone(r.signal),v->detail(r));}
-  if(l.isEmpty())card("Henüz analiz yok","Taramayı başlatınca sözleşmeler burada listelenir.",TXT,null);}
- void detail(Bot.Row r){new AlertDialog.Builder(this).setTitle(r.sym+"  "+r.signal).setMessage("Fiyat: "+num(r.price)+"\nEMA "+bot.fastEma+" / "+bot.slowEma+": "+num(r.e9)+" / "+num(r.e21)+"\nEMA 50 / 200: "+num(r.e50)+" / "+num(r.e200)+"\nRSI 14: "+two(r.rsi)+"\nMACD histogram: "+num(r.macd)+"\nATR 14: %"+two(r.atr)+"\nHacim / 20 mum ort.: "+two(r.vol)+"x\n\nTeyit puanı: "+r.score()+"/6 (EMA yönü, EMA50/200 trendi, MACD, hacim, ATR). Sinyal için EMA, trend, MACD ve RSI birlikte değerlendirilir. Ters sinyal çıkışı iki farklı kapanmış 1 saatlik mumla doğrulanır; küçük fiyat geri çekilmeleri tek başına kapatma nedeni değildir. Yalnızca kapanmış mum kullanılır. Yatırım tavsiyesi değildir.").setPositiveButton("Kapat",null).show();}
- void positions(){for(DemoEngine.Position p:demo.positions()){Double m=marks.get(p.symbol);double pl=m==null?0:demo.unrealized(p,m),d=p.side.equals("LONG")?1:-1;
-    card(p.symbol+"  "+p.side+"   "+(m==null?"fiyat bekleniyor":money(pl)),"Giriş "+num(p.entry)+"  •  Güncel "+(m==null?"—":num(m))+"\nKoruyucu stop "+num(p.entry*(1-d*DemoEngine.STOP_MOVE))+"  •  Hedef "+num(p.entry*(1+d*DemoEngine.TAKE_MOVE))+"\nTepe hareketi %"+two(p.peakMove*100)+"  •  ATR %"+two(p.atrPct)+"  •  Ters sinyal "+p.oppositeSignalBars+"/2\nKapatmak için dokunun",pl<0?DOWN:UP,v->{Double now=marks.get(p.symbol);if(now!=null&&bot.running)confirm(p.symbol+" güncel fiyattan kapatılsın mı?",()->{demo.close(p,marks.get(p.symbol),"ELLE");bot.save();render();});else Toast.makeText(this,"Güncel fiyat için taramayı başlatın.",Toast.LENGTH_SHORT).show();});}
-  if(demo.openCount()==0)card("Açık pozisyon yok","En fazla 3 sanal pozisyon açılır.",TXT,null);}
- void rate(String label,String side,int limit){int n=0,w=0;for(DemoEngine.ClosedTrade t:demo.history()){if(side!=null&&!t.side.equals(side))continue;if(n==limit)break;n++;if(t.pnl>0)w++;}
-  int pct=n==0?0:Math.round(100f*w/n);card(label+"   "+(n==0?"—":"%"+pct),n==0?"Kapanmış işlem yok":w+" kazanan  •  "+(n-w)+" kaybeden",n==0?TXT:pct>=50?UP:DOWN,null);
-  ProgressBar p=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);p.setMax(100);p.setProgress(pct);p.setProgressTintList(android.content.res.ColorStateList.valueOf(pct>=50?UP:DOWN));body.addView(p,new LinearLayout.LayoutParams(-1,dp(14)));}
- void performance(){rate("Genel başarı",null,300);rate("LONG başarısı","LONG",300);rate("SHORT başarısı","SHORT",300);rate("Son 20 işlem",null,20);double[] s=demo.stats();card("Net K/Z "+money(s[1]),"İşlem "+demo.trades()+"  •  Kazanma %"+two(s[0])+"\nKâr faktörü "+two(s[2])+"  •  Maks. düşüş %"+two(s[3]),s[1]<0?DOWN:UP,null);
-  final List<Double> c=demo.curve();body.addView(new View(this){final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);@Override protected void onDraw(Canvas g){if(c.size()<2)return;double lo=Collections.min(c),hi=Collections.max(c),span=Math.max(hi-lo,1);p.setColor(ACC);p.setStrokeWidth(dp(2));float w=getWidth(),h=getHeight()-dp(16);for(int i=1;i<c.size();i++)g.drawLine(w*(i-1)/(c.size()-1),(float)(dp(8)+h*(hi-c.get(i-1))/span),w*i/(c.size()-1),(float)(dp(8)+h*(hi-c.get(i))/span),p);}},new LinearLayout.LayoutParams(-1,dp(140)));
-  for(DemoEngine.ClosedTrade t:demo.history().subList(0,Math.min(30,demo.trades())))card(t.symbol+"  "+t.side+"   "+money(t.pnl),t.reason+"  •  "+num(t.entry)+" → "+num(t.exit)+(t.time>0?String.format(Locale.US,"  •  %1$td.%1$tm %1$tR",t.time):""),t.pnl<0?DOWN:UP,null);
-  body.addView(button("Demoyu sıfırla",v->confirm("Bakiye, pozisyonlar ve geçmiş silinsin mi?",()->{BotService.stop(this,"Demo sıfırlandı.");demo.reset();bot.save();render();})));}
- void signalSettings(){ScrollView sc=new ScrollView(this);LinearLayout box=col();sc.addView(box);box.setPadding(dp(20),dp(10),dp(20),dp(10));
-  EditText fast=input("EMA hızlı",Integer.toString(bot.fastEma));box.addView(fast);EditText slow=input("EMA yavaş",Integer.toString(bot.slowEma));box.addView(slow);
-  EditText score=input("Minimum teyit puanı (0-6)",Integer.toString(bot.minScore));box.addView(score);EditText volume=input("Minimum hacim çarpanı",two(bot.minVolume));box.addView(volume);
-  EditText longMin=input("LONG RSI alt sınır",two(bot.longRsiMin));box.addView(longMin);EditText longMax=input("LONG RSI üst sınır",two(bot.longRsiMax));box.addView(longMax);
-  EditText shortMin=input("SHORT RSI alt sınır",two(bot.shortRsiMin));box.addView(shortMin);EditText shortMax=input("SHORT RSI üst sınır",two(bot.shortRsiMax));box.addView(shortMax);
-  new AlertDialog.Builder(this).setTitle("Gelişmiş sinyal ayarları").setView(sc).setPositiveButton("Uygula",(d,w)->{try{
-   int f=Integer.parseInt(fast.getText().toString().trim()),s=Integer.parseInt(slow.getText().toString().trim()),n=Integer.parseInt(score.getText().toString().trim());
-   double mv=Double.parseDouble(volume.getText().toString().trim()),lm=Double.parseDouble(longMin.getText().toString().trim()),lx=Double.parseDouble(longMax.getText().toString().trim()),sm=Double.parseDouble(shortMin.getText().toString().trim()),sx=Double.parseDouble(shortMax.getText().toString().trim());
-   if(f<2||s<=f||n<0||n>6||mv<0||lm<0||lx>100||sm<0||sx>100||lm>lx||sm>sx){Toast.makeText(this,"Geçersiz aralık.",Toast.LENGTH_SHORT).show();return;}
-   bot.fastEma=f;bot.slowEma=s;bot.minScore=n;bot.minVolume=mv;bot.longRsiMin=lm;bot.longRsiMax=lx;bot.shortRsiMin=sm;bot.shortRsiMax=sx;
-   bot.prefs().edit().putInt("fastEma",f).putInt("slowEma",s).putInt("minScore7",n).putFloat("minVolume7",(float)mv).putFloat("longRsiMin7",(float)lm).putFloat("longRsiMax7",(float)lx).putFloat("shortRsiMin7",(float)sm).putFloat("shortRsiMax7",(float)sx).apply();render();Toast.makeText(this,"Ayarlar uygulandı.",Toast.LENGTH_SHORT).show();
-  }catch(Exception e){Toast.makeText(this,"Sayısal değer girin.",Toast.LENGTH_SHORT).show();}}).setNegativeButton("Vazgeç",null).show();}
- EditText input(String label,String value){EditText e=new EditText(this);e.setHint(label);e.setText(value);e.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL|android.text.InputType.TYPE_NUMBER_FLAG_SIGNED);e.setTextColor(TXT);e.setHintTextColor(DIM);boxHint(e);return e;}
- void boxHint(EditText e){e.setPadding(dp(10),dp(8),dp(10),dp(8));e.setBackground(shape(CARD));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(6);e.setLayoutParams(p);}
- void confirm(String q,Runnable yes){new AlertDialog.Builder(this).setMessage(q).setPositiveButton("Evet",(d,w)->yes.run()).setNegativeButton("Vazgeç",null).show();}
-
+ static String two(double n){return Double.isNaN(n)||Double.isInfinite(n)?"—":String.format(Locale.US,"%.2f",n);}
+ void detail(Bot.Row r){
+  LinearLayout content=vertical();content.setPadding(dp(20),dp(10),dp(20),dp(4));
+  String[] keys={"Fiyat","EMA "+bot.fastEma+" / "+bot.slowEma,"EMA 50 / 200","RSI 14","MACD histogram","ATR 14","Hacim / 20 mum","Teyit puanı","4 saat teyidi"};
+  String[] values={num(r.price),num(r.e9)+" / "+num(r.e21),num(r.e50)+" / "+num(r.e200),two(r.rsi),num(r.macd),"%"+two(r.atr),two(r.vol)+"x",r.score()+"/6",r.h4Confirmed?"ONAYLI":"BEKLEMEDE"};
+  for(int i=0;i<keys.length;i++){LinearLayout row=horizontal();row.setPadding(0,dp(8),0,dp(8));row.addView(text(keys[i],12,DIM),new LinearLayout.LayoutParams(0,-2,1));row.addView(label(values[i],12,i==8?(r.h4Confirmed?UP:ACC):TXT));content.addView(row);if(i<keys.length-1)content.addView(rule(),new LinearLayout.LayoutParams(-1,dp(1)));}
+  new AlertDialog.Builder(this).setTitle(r.sym+"  ·  "+r.signal).setView(content)
+   .setMessage("Yalnızca kapanmış mumlar kullanılır. Bu ekran sanal işlem analizidir, yatırım tavsiyesi veya kâr garantisi değildir.")
+   .setPositiveButton("Kapat",null).show();
+ }
+ void signalSettings(){
+  ScrollView sc=new ScrollView(this);LinearLayout box=vertical();sc.addView(box);box.setPadding(dp(18),dp(10),dp(18),dp(8));
+  EditText fast=input("EMA hızlı",Integer.toString(bot.fastEma));box.addView(fast);
+  EditText slow=input("EMA yavaş",Integer.toString(bot.slowEma));box.addView(slow);
+  EditText score=input("Minimum teyit puanı (0-6)",Integer.toString(bot.minScore));box.addView(score);
+  EditText volume=input("Minimum hacim çarpanı",two(bot.minVolume));box.addView(volume);
+  EditText longMin=input("LONG RSI alt sınır",two(bot.longRsiMin));box.addView(longMin);
+  EditText longMax=input("LONG RSI üst sınır",two(bot.longRsiMax));box.addView(longMax);
+  EditText shortMin=input("SHORT RSI alt sınır",two(bot.shortRsiMin));box.addView(shortMin);
+  EditText shortMax=input("SHORT RSI üst sınır",two(bot.shortRsiMax));box.addView(shortMax);
+  new AlertDialog.Builder(this).setTitle("Sinyal ayarları").setView(sc).setPositiveButton("Uygula",(d,w)->{
+   try{
+    int f=Integer.parseInt(fast.getText().toString().trim()),s=Integer.parseInt(slow.getText().toString().trim()),n=Integer.parseInt(score.getText().toString().trim());
+    double mv=Double.parseDouble(volume.getText().toString().trim()),lm=Double.parseDouble(longMin.getText().toString().trim()),lx=Double.parseDouble(longMax.getText().toString().trim()),sm=Double.parseDouble(shortMin.getText().toString().trim()),sx=Double.parseDouble(shortMax.getText().toString().trim());
+    if(f<2||s<=f||n<0||n>6||mv<0||lm<0||lx>100||sm<0||sx>100||lm>lx||sm>sx){Toast.makeText(this,"Geçersiz aralık.",Toast.LENGTH_SHORT).show();return;}
+    bot.fastEma=f;bot.slowEma=s;bot.minScore=n;bot.minVolume=mv;bot.longRsiMin=lm;bot.longRsiMax=lx;bot.shortRsiMin=sm;bot.shortRsiMax=sx;
+    bot.prefs().edit().putInt("fastEma",f).putInt("slowEma",s).putInt("minScore7",n).putFloat("minVolume7",(float)mv)
+     .putFloat("longRsiMin7",(float)lm).putFloat("longRsiMax7",(float)lx).putFloat("shortRsiMin7",(float)sm).putFloat("shortRsiMax7",(float)sx).apply();
+    render();Toast.makeText(this,"Ayarlar kaydedildi.",Toast.LENGTH_SHORT).show();
+   }catch(Exception e){Toast.makeText(this,"Sayısal değer girin.",Toast.LENGTH_SHORT).show();}
+  }).setNegativeButton("Vazgeç",null).show();
+ }
+ EditText input(String hint,String value){
+  EditText e=new EditText(this);e.setHint(hint);e.setText(value);e.setSingleLine(true);
+  e.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL|android.text.InputType.TYPE_NUMBER_FLAG_SIGNED);
+  e.setTextColor(TXT);e.setHintTextColor(DIM);e.setPadding(dp(12),dp(8),dp(12),dp(8));e.setBackground(rounded(CARD,12,LINE));
+  LinearLayout.LayoutParams p=matchWrap();p.topMargin=dp(7);e.setLayoutParams(p);return e;
+ }
+ void confirm(String message,Runnable yes){
+  new AlertDialog.Builder(this).setMessage(message).setPositiveButton("Evet",(d,w)->yes.run()).setNegativeButton("İptal",null).show();
+ }
 }
