@@ -28,6 +28,7 @@ public final class DemoEngine {
  public List<ClosedTrade> history(){return history;}
  public Position position(String s){return positions.get(s);}
  public double unrealized(Position p,double mark){return (mark-p.entry)*p.qty*(p.side.equals("LONG")?1:-1);}
+ public double unrealizedNet(Position p,double mark){return unrealized(p,mark)-p.qty*mark*FEE_RATE-p.qty*p.entry*FEE_RATE;}
  public boolean open(String s,String side,double price){
   return open(s,side,price,1.0);
  }

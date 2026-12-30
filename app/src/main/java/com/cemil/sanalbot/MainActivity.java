@@ -246,6 +246,10 @@ public class MainActivity extends Activity {
         return Double.isNaN(n) ? "—" : String.format(Locale.US, "%.2f", n);
     }
 
+    static String percent(double n) {
+        return String.format(Locale.US, "%+.2f%%", n);
+    }
+
     static int tone(String s) {
         return "LONG".equals(s) ? UP : "SHORT".equals(s) ? DOWN : DIM;
     }
@@ -255,7 +259,7 @@ public class MainActivity extends Activity {
         double margin = 0;
         for (DemoEngine.Position p : demo.positions()) {
             Double m = marks.get(p.symbol);
-            if (m != null) open += demo.unrealized(p, m);
+            if (m != null) open += demo.unrealizedNet(p, m);
             margin += p.margin;
         }
 
@@ -405,28 +409,107 @@ public class MainActivity extends Activity {
         }
         for (DemoEngine.Position p : demo.positions()) {
             Double m = marks.get(p.symbol);
-            double pl = m == null ? 0 : demo.unrealized(p, m);
+            double pl = m == null ? 0 : demo.unrealizedNet(p, m);
+            double pnlPct = m == null ? 0 : (m - p.entry) / p.entry * (p.side.equals("LONG") ? 1 : -1) * 100;
             double d = p.side.equals("LONG") ? 1 : -1;
-            card(p.symbol + "  ·  " + p.side,
-                    "Giriş " + num(p.entry) + "  •  Güncel " + (m == null ? "—" : num(m)) +
-                            "\nK/Z " + money(pl) +
-                            "\nStop " + num(p.entry * (1 - d * DemoEngine.STOP_MOVE)) +
-                            "  •  Hedef " + num(p.entry * (1 + d * DemoEngine.TAKE_MOVE)) +
-                            "  •  Ters sinyal " + p.oppositeSignalBars + "/2",
-                    pl < 0 ? DOWN : UP,
-                    v -> {
-                        Double now = marks.get(p.symbol);
-                        if (now != null && bot.running) {
-                            confirm(p.symbol + " güncel fiyattan kapatılsın mı?", () -> {
-                                demo.close(p, now, "ELLE");
-                                bot.save();
-                                render();
-                            });
-                        } else {
-                            Toast.makeText(this, "Güncel fiyat için taramayı başlatın.", Toast.LENGTH_SHORT).show();
-                        }
+
+            LinearLayout c = column();
+            c.setBackground(shape(SURFACE, 18));
+            c.setPadding(dp(15), dp(14), dp(15), dp(14));
+
+            LinearLayout top = new LinearLayout(this);
+            top.setOrientation(LinearLayout.HORIZONTAL);
+            top.setGravity(Gravity.CENTER_VERTICAL);
+            TextView symbol = label(p.symbol, 17, TXT, true);
+            top.addView(symbol, new LinearLayout.LayoutParams(0, -2, 1));
+
+            TextView sideBadge = label(p.side + "  15x", 10, p.side.equals("LONG") ? UP : DOWN, true);
+            sideBadge.setBackground(shape(p.side.equals("LONG") ? 0xFF17382E : 0xFF3A2027, 18));
+            sideBadge.setPadding(dp(9), dp(5), dp(9), dp(5));
+            top.addView(sideBadge);
+            c.addView(top);
+
+            LinearLayout pnlRow = new LinearLayout(this);
+            pnlRow.setOrientation(LinearLayout.HORIZONTAL);
+            pnlRow.setGravity(Gravity.CENTER_VERTICAL);
+            pnlRow.setPadding(0, dp(12), 0, dp(10));
+
+            LinearLayout pnlBlock = column();
+            pnlBlock.addView(label("NET K/Z", 9, DIM, true));
+            TextView pnlValue = label(m == null ? "Fiyat bekleniyor" : money(pl), 20,
+                    m == null ? DIM : pl < 0 ? DOWN : UP, true);
+            pnlBlock.addView(pnlValue);
+            pnlRow.addView(pnlBlock, new LinearLayout.LayoutParams(0, -2, 1));
+
+            TextView pnlPercent = label(m == null ? "—" : percent(pnlPct), 13,
+                    m == null ? DIM : pnlPct < 0 ? DOWN : UP, true);
+            pnlPercent.setBackground(shape(SURFACE_2, 14));
+            pnlPercent.setPadding(dp(9), dp(7), dp(9), dp(7));
+            pnlRow.addView(pnlPercent);
+            c.addView(pnlRow);
+
+            LinearLayout metrics = new LinearLayout(this);
+            metrics.setOrientation(LinearLayout.HORIZONTAL);
+            metrics.addView(positionMetric("GİRİŞ", num(p.entry)),
+                    new LinearLayout.LayoutParams(0, -2, 1));
+            metrics.addView(positionMetric("GÜNCEL", m == null ? "—" : num(m)),
+                    new LinearLayout.LayoutParams(0, -2, 1));
+            metrics.addView(positionMetric("TEMİNAT", two(p.margin)),
+                    new LinearLayout.LayoutParams(0, -2, 1));
+            c.addView(metrics);
+
+            View divider = new View(this);
+            divider.setBackgroundColor(0x22FFFFFF);
+            LinearLayout.LayoutParams dividerParams = new LinearLayout.LayoutParams(-1, dp(1));
+            dividerParams.topMargin = dp(12);
+            dividerParams.bottomMargin = dp(10);
+            c.addView(divider, dividerParams);
+
+            TextView risk = label("STOP  " + num(p.entry * (1 - d * DemoEngine.STOP_MOVE)) +
+                            "   ·   HEDEF  " + num(p.entry * (1 + d * DemoEngine.TAKE_MOVE)),
+                    11, DIM, false);
+            c.addView(risk);
+            TextView extra = label("Tepe %" + two(p.peakMove * 100) +
+                            "  ·  ATR %" + two(p.atrPct) +
+                            "  ·  Ters sinyal " + p.oppositeSignalBars + "/2",
+                    11, DIM, false);
+            extra.setPadding(0, dp(5), 0, 0);
+            c.addView(extra);
+
+            TextView close = label("Pozisyonu kapat", 12, ACCENT, true);
+            close.setGravity(Gravity.CENTER);
+            close.setBackground(shape(0xFF202B38, 12));
+            close.setPadding(dp(10), dp(9), dp(10), dp(9));
+            LinearLayout.LayoutParams closeParams = new LinearLayout.LayoutParams(-1, -2);
+            closeParams.topMargin = dp(12);
+            c.addView(close, closeParams);
+
+            c.setOnClickListener(v -> {
+                Double now = marks.get(p.symbol);
+                if (now != null && bot.running) {
+                    confirm(p.symbol + " güncel fiyattan kapatılsın mı?", () -> {
+                        demo.close(p, now, "ELLE");
+                        bot.save();
+                        render();
                     });
+                } else {
+                    Toast.makeText(this, "Güncel fiyat için taramayı başlatın.", Toast.LENGTH_SHORT).show();
+                }
+            });
+
+            LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(-1, -2);
+            cardParams.topMargin = dp(9);
+            body.addView(c, cardParams);
         }
+    }
+
+    View positionMetric(String title, String value) {
+        LinearLayout m = column();
+        m.setPadding(dp(8), dp(8), dp(8), dp(8));
+        m.setBackground(shape(SURFACE_2, 11));
+        m.addView(label(title, 8, DIM, true));
+        m.addView(label(value, 11, TXT, true));
+        return m;
     }
 
     void rate(String label, String side, int limit) {
