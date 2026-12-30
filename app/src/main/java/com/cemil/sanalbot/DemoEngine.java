@@ -3,7 +3,7 @@ import java.util.*;
 
 /** Paper-only futures ledger. Never sends exchange orders. */
 public final class DemoEngine {
- public static final double START_BALANCE=1000,LEVERAGE=15,MARGIN_FRACTION=0.05,STOP_MOVE=0.012,TAKE_MOVE=0.024,FEE_RATE=0.0005;
+ public static final double START_BALANCE=1000,POSITION_NOTIONAL=300,LEVERAGE=15,STOP_MOVE=0.012,TAKE_MOVE=0.024,FEE_RATE=0.0005;
  public static final int MAX_POSITIONS=5;
  public static final class Position {
   public final String symbol,side;public final double entry,qty,margin;
@@ -35,7 +35,7 @@ public final class DemoEngine {
  public boolean open(String s,String side,double price,double atrPct){
   if(s==null||price<=0||positions.containsKey(s)||positions.size()>=MAX_POSITIONS||balance<10)return false;
   if(!("LONG".equals(side)||"SHORT".equals(side)))return false;
-  double margin=balance*MARGIN_FRACTION,notional=margin*LEVERAGE;
+  double margin=POSITION_NOTIONAL/LEVERAGE,notional=POSITION_NOTIONAL;
   balance-=notional*FEE_RATE;
   positions.put(s,new Position(s,side,price,notional/price,margin,0,validAtr(atrPct)?atrPct:1.0,0,0));return true;
  }

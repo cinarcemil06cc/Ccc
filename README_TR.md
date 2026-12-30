@@ -10,7 +10,7 @@
 - İşlemler yalnızca sanaldır; gerçek emir, API anahtarı veya para çekme özelliği yoktur.
 
 ## Demo varsayımları
-- Pozisyon teminatı yaklaşık %5 özsermaye, 15x nominal kaldıraç.
+- Her pozisyon 300 USDT nominal açılır; 15x kaldıraçta yaklaşık 20 USDT teminat kullanılır.
 - Fiyat aleyhe %1,2 giderse koruyucu stop; lehe %2,4 giderse hedef. Kâr %1'e ulaştıktan sonra ATR'ye göre ayarlanan (en az %1, en çok %4) iz süren stop uygulanır.
 - Açık pozisyonun ters yönünde yeterli puanlı sinyal iki ayrı kapanmış 1 saatlik mumda doğrulanırsa ve tahmini açılış/kapanış ücretlerinden sonra pozisyon kârdaysa kapatılır. Tek mumluk sinyal veya küçük geri çekilme tek başına kapanış oluşturmaz. Ters sinyal zarardaki pozisyonu erken kapatmaz; sabit koruyucu stop çalışmaya devam eder.
 - Açılış/kapanış komisyonu varsayımı işlem nominalinin %0,05'i.
@@ -31,7 +31,7 @@ Bu çalışma ortamında Android SDK/Gradle yüklü değilse gerçek APK derleme
 - Telefonda görünen ad: ÇINAR-06
 - Uygulama simgesi yazısı: CNR
 - Paket kimliği: `com.cemil.sanalbot`
-- Sürüm: 3.3.4
+- Sürüm: 3.3.5
 - Kurulum paketi dosya adı (yeniden adlandırma): `CINAR-06.apk`
 
 ## 3.3.0
@@ -54,6 +54,11 @@ Bu çalışma ortamında Android SDK/Gradle yüklü değilse gerçek APK derleme
 - Açık işlemler için kalın Net K/Z ve yüzde değişim bilgisi eklenildi.
 - İşlem kartlarına LONG/SHORT ve 15x görünümü, giriş-güncel fiyat ve teminat kartları eklendi.
 - Stop, hedef, tepe hareket, ATR ve ters-sinyal doğrulama durumları tek kartta sunuldu.
+
+## 3.3.5
+- Her sanal işlem nominal olarak sabit 300 USDT üzerinden açılır.
+- 15x kaldıraçta yaklaşık 20 USDT teminat kullanılır.
+- Mevcut kayıtlı açık işlemler, uygulama açılışında 300 USDT nominal esasına normalize edilir.
 
 ## 3.3.1
 - Tüm aktif USDT-M sürekli sözleşmeleri daha geniş gruplar halinde taranır ve puanına göre sıralanır.

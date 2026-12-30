@@ -31,6 +31,9 @@ public class EngineTest {
   DemoEngine d = new DemoEngine();
   if (!d.open("BTCUSDT", "LONG", 100)) throw new AssertionError("open");
   if (d.openCount() != 1) throw new AssertionError("count");
+  DemoEngine.Position btc = d.position("BTCUSDT");
+  if (Math.abs(btc.qty * btc.entry - DemoEngine.POSITION_NOTIONAL) > 1e-8) throw new AssertionError("300 USDT notional");
+  if (Math.abs(btc.margin - 20.0) > 1e-8) throw new AssertionError("20 USDT margin");
   if (!d.update("BTCUSDT", 98.7)) throw new AssertionError("protective stop");
   if (d.openCount() != 0 || d.trades() != 1) throw new AssertionError("stop close");
   if (d.balance() >= 1000) throw new AssertionError("fees/loss not applied");
