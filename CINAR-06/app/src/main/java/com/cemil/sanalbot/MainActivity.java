@@ -155,7 +155,7 @@ public class MainActivity extends Activity {
  LinearLayout marketRow(Bot.Row r,int rank){
   LinearLayout card=horizontal();card.setPadding(dp(14),dp(13),dp(14),dp(13));card.setBackground(rounded(CARD,17,LINE));
   TextView marker=text(rank>0?String.format(Locale.US,"%02d",rank):"●",rank>0?11:13,rank>0?ACC:(r.signal.equals("LONG")?UP:r.signal.equals("SHORT")?DOWN:DIM));
-  marker.setGravity(Gravity.CENTER);marker.setBackground(rounded(rank>0?0x22FFC66D:0x221AFFFFFF,12,0));
+  marker.setGravity(Gravity.CENTER);marker.setBackground(rounded(rank>0?0x22FFC66D:0x22FFFFFF,12,0));
   LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(dp(37),dp(37));card.addView(marker,mp);
   LinearLayout center=vertical();center.setPadding(dp(11),0,dp(8),0);
   center.addView(label(r.sym,14,TXT));TextView meta=text("RSI "+two(r.rsi)+"  ·  Hacim "+two(r.vol)+"x  ·  "+r.score()+"/6",10,DIM);
