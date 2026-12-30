@@ -26,6 +26,16 @@ public final class MarketEngine {
   if(atrPct>=0.15&&atrPct<=4.0)score++;
   return score;
  }
+ /** Higher-timeframe trend confirmation using closed 4-hour candles. */
+ public static boolean higherTimeframeConfirmed(List<Double> c,String side){
+  if(c.size()<200||!("LONG".equals(side)||"SHORT".equals(side)))return false;
+  int direction="LONG".equals(side)?1:-1;
+  double fast=ema(c,9),slow=ema(c,21),trend=ema(c,50),longTrend=ema(c,200);
+  double price=c.get(c.size()-1),r=rsi(c,14),macd=macdHist(c);
+  double past=c.get(c.size()-7),momentum=(price-past)/past*100.0*direction;
+  if((fast-slow)*direction<=0||(trend-longTrend)*direction<=0||(price-trend)*direction<=0||macd*direction<=0||momentum<0.4)return false;
+  return "LONG".equals(side)?r>=52&&r<=65:"SHORT".equals(side)?r>=35&&r<=48:false;
+ }
  /** MACD(12,26,9) histogram. */
  public static double macdHist(List<Double> c){if(c.size()<35)return Double.NaN;List<Double> m=new ArrayList<>();for(int i=26;i<=c.size();i++){List<Double> s=c.subList(0,i);m.add(ema(s,12)-ema(s,26));}return m.get(m.size()-1)-ema(m,9);}
  public static double atrPct(List<Double> h,List<Double> l,List<Double> c,int n){if(c.size()<=n)return Double.NaN;double s=0;for(int i=c.size()-n;i<c.size();i++){double pc=c.get(i-1);s+=Math.max(h.get(i)-l.get(i),Math.max(Math.abs(h.get(i)-pc),Math.abs(l.get(i)-pc)));}return s/n/c.get(c.size()-1)*100;}

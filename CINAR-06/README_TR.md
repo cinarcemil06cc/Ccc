@@ -3,9 +3,12 @@
 ## Özellikler
 - Binance USDⓈ-M Futures herkese açık piyasa verileri; API anahtarı gerekmez.
 - `exchangeInfo` ile Binance USDⓈ-M'deki tüm aktif USDT marjinli sürekli sözleşmeleri (listelenen meme coinler dahil) evrene alır; her 30 dakikalık tarama döngüsünde bütün evreni dolaşır. Spot piyasadaki, Binance Futures'ta listelenmeyen veya USDT sürekli sözleşmesi olmayan coinler kapsama girmez.
+- 1 saatlik teyidin üzerine 4 saatlik kapanmış mum yönü eklenir; yüksek zaman dilimi trendi, EMA, MACD, RSI ve momentum birlikte doğrulanmadan pozisyon açılmaz.
+- Varsayılan kalite filtresi 5/6 teyit puanı, 1.2x göreli hacim, dar LONG/SHORT RSI aralıklarıdır. Aynı sembolde 3 saatlik işlem kapatma bekleme süresi bulunur.
+- Eşzamanlı sanal pozisyon sayısı risk yoğunlaşmasını azaltmak için 3 ile sınırlandırılmıştır.
 - Sinyalleri yalnızca kapanmış 1 saatlik mumlarla üretir. EMA hızlı/yavaş yönü, fiyat-EMA50 ve EMA50-EMA200 trendi, MACD, RSI, göreli hacim ve ATR birlikte analiz edilir; teyit puanı 0-6 aralığındadır.
 - Her tam evren taraması tamamlandığında, en az puan/hacim eşiğini geçen en iyi 5 sembolü sıralar ve listeler. Olağan koşullarda tarama turu yaklaşık 30 dakika sürer.
-- 1.000 USDT sanal bakiye, 15x varsayımsal kaldıraç, en fazla 5 eşzamanlı sanal pozisyon.
+- 1.000 USDT sanal bakiye, 15x varsayımsal kaldıraç, en fazla 3 eşzamanlı sanal pozisyon.
 - 30 günlük sayaç ve sanal bakiye cihazda SharedPreferences ile saklanır.
 - İşlemler yalnızca sanaldır; gerçek emir, API anahtarı veya para çekme özelliği yoktur.
 

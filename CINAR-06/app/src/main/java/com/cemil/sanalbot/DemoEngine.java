@@ -4,7 +4,7 @@ import java.util.*;
 /** Paper-only futures ledger. Never sends exchange orders. */
 public final class DemoEngine {
  public static final double START_BALANCE=1000,LEVERAGE=15,MARGIN_FRACTION=0.05,STOP_MOVE=0.012,TAKE_MOVE=0.024,FEE_RATE=0.0005;
- public static final int MAX_POSITIONS=5;
+ public static final int MAX_POSITIONS=3;
  public static final class Position {
   public final String symbol,side;public final double entry,qty,margin;
   public double peakMove,atrPct;public int oppositeSignalBars;public long lastSignalBarTime;
@@ -72,7 +72,7 @@ public final class DemoEngine {
   history.add(0,new ClosedTrade(p.symbol,p.side,p.entry,mark,pnl,reason,System.currentTimeMillis()));
   if(history.size()>300)history.remove(history.size()-1);
  }
- public boolean recentlyClosed(String s,long now){for(ClosedTrade t:history)if(t.symbol.equals(s)&&now-t.time<3600000L)return true;return false;}
+ public boolean recentlyClosed(String s,long now){for(ClosedTrade t:history)if(t.symbol.equals(s)&&now-t.time<10800000L)return true;return false;}
  /** {win rate %, net P/L, profit factor, max drawdown %} over stored history. */
  public double[] stats(){int w=0;double up=0,dn=0,net=0;for(ClosedTrade t:history){net+=t.pnl;if(t.pnl>0){w++;up+=t.pnl;}else dn-=t.pnl;}double eq=START_BALANCE,peak=eq,dd=0;for(double v:curve()){eq=v;peak=Math.max(peak,eq);dd=Math.max(dd,(peak-eq)/peak*100);}return new double[]{history.isEmpty()?0:100.0*w/history.size(),net,dn==0?Double.NaN:up/dn,dd};}
  public List<Double> curve(){List<Double> c=new ArrayList<>();double e=START_BALANCE;c.add(e);for(int i=history.size()-1;i>=0;i--){e+=history.get(i).pnl;c.add(e);}return c;}

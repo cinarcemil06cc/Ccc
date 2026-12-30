@@ -27,9 +27,13 @@ public class EngineTest {
   if (!"SHORT".equals(MarketEngine.signal(downtrend))) throw new AssertionError("confirmed downtrend signal");
   if (MarketEngine.score(downtrend, 1.5, 1.0, "SHORT", 9, 21) < 5) throw new AssertionError("short confluence score");
   if (!"BEKLE".equals(MarketEngine.signal(increasing))) throw new AssertionError("overbought signal filter");
+  if (!MarketEngine.higherTimeframeConfirmed(trend, "LONG")) throw new AssertionError("4h long confirmation");
+  if (!MarketEngine.higherTimeframeConfirmed(downtrend, "SHORT")) throw new AssertionError("4h short confirmation");
+  if (MarketEngine.higherTimeframeConfirmed(increasing, "LONG")) throw new AssertionError("overbought 4h confirmation");
 
   DemoEngine d = new DemoEngine();
   if (!d.open("BTCUSDT", "LONG", 100)) throw new AssertionError("open");
+  if (d.open("BTCUSDT", "SHORT", 100)) throw new AssertionError("duplicate symbol");
   if (d.openCount() != 1) throw new AssertionError("count");
   if (!d.update("BTCUSDT", 98.7)) throw new AssertionError("protective stop");
   if (d.openCount() != 0 || d.trades() != 1) throw new AssertionError("stop close");
