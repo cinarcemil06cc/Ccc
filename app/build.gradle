@@ -1,0 +1,16 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.cemil.sanalbot'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.cemil.sanalbot'
+        minSdk 23
+        targetSdk 35
+        versionCode 36
+        versionName '3.3.2'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
