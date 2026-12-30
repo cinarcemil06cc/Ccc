@@ -34,7 +34,7 @@ Bu çalışma ortamında Android SDK/Gradle yüklü değilse gerçek APK derleme
 - Telefonda görünen ad: ÇINAR-06
 - Uygulama simgesi yazısı: CNR
 - Paket kimliği: `com.cemil.sanalbot`
-- Sürüm: 3.3.8
+- Sürüm: 3.3.9
 - Kurulum paketi dosya adı (yeniden adlandırma): `CINAR-06.apk`
 
 ## 3.3.0
@@ -51,6 +51,11 @@ Bu çalışma ortamında Android SDK/Gradle yüklü değilse gerçek APK derleme
 ## 3.3.8
 - Piyasa, pozisyon ve performans ekranları profesyonel koyu temalı dashboard olarak yenilendi.
 - Portföy özeti, canlı tarama durumu, filtreler, sinyal kartları, performans metrikleri ve işlem geçmişi görsel olarak ayrıştırıldı.
+
+## 3.3.9
+- Sanal pozisyon açılış fiyatı kapanmış mum yerine canlı piyasa fiyatıyla eşleşir; pozisyonun ilk kontrolünde mum/fiyat farkı anında stop tetiklemez.
+- Pozisyon kartında nominal işlem büyüklüğü, teminat, giriş ve canlı K/Z ayrıntıları gösterilir.
+- Giriş ve çıkış komisyonları gerçek P/L, bakiye ve kapalı işlem geçmişinde tutarlı hesaplanır.
 
 ## 3.3.1
 - Tüm aktif USDT-M sürekli sözleşmeleri daha geniş gruplar halinde taranır ve puanına göre sıralanır.

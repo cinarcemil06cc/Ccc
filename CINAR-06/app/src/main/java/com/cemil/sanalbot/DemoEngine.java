@@ -7,12 +7,15 @@ public final class DemoEngine {
  public static final int MAX_POSITIONS=3;
  public static final class Position {
   public final String symbol,side;public final double entry,qty,margin;
-  public double peakMove,atrPct;public int oppositeSignalBars;public long lastSignalBarTime;
+   public double peakMove,atrPct;public int oppositeSignalBars;public long lastSignalBarTime,openedAt;
   public Position(String s,String d,double e,double q,double m){this(s,d,e,q,m,0,1.0,0,0);}
   public Position(String s,String d,double e,double q,double m,double peak){this(s,d,e,q,m,peak,1.0,0,0);}
   public Position(String s,String d,double e,double q,double m,double peak,double atr,int opposite,long barTime){
-   symbol=s;side=d;entry=e;qty=q;margin=m;peakMove=peak;atrPct=atr;oppositeSignalBars=opposite;lastSignalBarTime=barTime;
+    this(s,d,e,q,m,peak,atr,opposite,barTime,System.currentTimeMillis());
   }
+   public Position(String s,String d,double e,double q,double m,double peak,double atr,int opposite,long barTime,long opened){
+    symbol=s;side=d;entry=e;qty=q;margin=m;peakMove=peak;atrPct=atr;oppositeSignalBars=opposite;lastSignalBarTime=barTime;openedAt=opened;
+   }
  }
  public static final class ClosedTrade {
   public final String symbol,side,reason;public final double entry,exit,pnl;public final long time;
@@ -28,6 +31,8 @@ public final class DemoEngine {
  public List<ClosedTrade> history(){return history;}
  public Position position(String s){return positions.get(s);}
  public double unrealized(Position p,double mark){return (mark-p.entry)*p.qty*(p.side.equals("LONG")?1:-1);}
+ public double nominal(Position p){return p.qty*p.entry;}
+ public double entryFee(Position p){return p.qty*p.entry*FEE_RATE;}
  public boolean open(String s,String side,double price){
   return open(s,side,price,1.0);
  }
@@ -35,7 +40,6 @@ public final class DemoEngine {
   if(s==null||price<=0||positions.containsKey(s)||positions.size()>=MAX_POSITIONS||balance<10)return false;
   if(!("LONG".equals(side)||"SHORT".equals(side)))return false;
   double margin=balance*MARGIN_FRACTION,notional=margin*LEVERAGE;
-  balance-=notional*FEE_RATE;
   positions.put(s,new Position(s,side,price,notional/price,margin,0,validAtr(atrPct)?atrPct:1.0,0,0));return true;
  }
  public boolean update(String s,double mark){
@@ -66,8 +70,8 @@ public final class DemoEngine {
   if(p==null||mark<=0||Double.isNaN(mark)||Double.isInfinite(mark))return;
   if(positions.remove(p.symbol)==null)return;
   double gross=unrealized(p,mark);
-  double fees=p.qty*p.entry*FEE_RATE+p.qty*mark*FEE_RATE;
-  double pnl=gross-fees;
+  double exitFee=p.qty*mark*FEE_RATE;
+  double pnl=gross-entryFee(p)-exitFee;
   balance+=pnl;
   history.add(0,new ClosedTrade(p.symbol,p.side,p.entry,mark,pnl,reason,System.currentTimeMillis()));
   if(history.size()>300)history.remove(history.size()-1);

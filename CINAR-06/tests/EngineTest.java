@@ -35,12 +35,18 @@ public class EngineTest {
   if (!d.open("BTCUSDT", "LONG", 100)) throw new AssertionError("open");
   if (d.open("BTCUSDT", "SHORT", 100)) throw new AssertionError("duplicate symbol");
   if (d.openCount() != 1) throw new AssertionError("count");
+  if (Math.abs(d.nominal(d.position("BTCUSDT")) - 750) > 1e-8) throw new AssertionError("nominal position size");
   if (!d.update("BTCUSDT", 98.7)) throw new AssertionError("protective stop");
   if (d.openCount() != 0 || d.trades() != 1) throw new AssertionError("stop close");
   if (d.balance() >= 1000) throw new AssertionError("fees/loss not applied");
   double stopPnl=d.history().get(0).pnl;
   if (Math.abs(stopPnl - (-10.495125)) > 1e-6) throw new AssertionError("stop P/L and entry+exit fees");
   if (!d.open("PEPEUSDT", "SHORT", 0.001)) throw new AssertionError("short");
+
+  DemoEngine liveEntry = new DemoEngine();
+  if (!liveEntry.open("BTCUSDT", "LONG", 101, 0.5)) throw new AssertionError("live entry open");
+  if (liveEntry.update("BTCUSDT", 100.9)) throw new AssertionError("small move must not close immediately");
+  if (liveEntry.openCount() != 1) throw new AssertionError("live entry remains open");
 
   DemoEngine trailing = new DemoEngine();
   if (!trailing.open("SOLUSDT", "LONG", 100, 0.2)) throw new AssertionError("trailing open");

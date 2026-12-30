@@ -181,7 +181,7 @@ public class MainActivity extends Activity {
    LinearLayout values=horizontal();TextView value=text(mark==null?"Fiyat bekleniyor":money(pl),18,pl<0?DOWN:UP);
    value.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));values.addView(value,new LinearLayout.LayoutParams(0,-2,1));
    TextView entry=text("GİRİŞ  "+num(p.entry),10,DIM);values.addView(entry);LinearLayout.LayoutParams vp=matchWrap();vp.topMargin=dp(13);card.addView(values,vp);
-   TextView details=text("Piyasa "+(mark==null?"—":num(mark))+"    ·    Stop "+num(p.entry*(1-direction*DemoEngine.STOP_MOVE))+"    ·    Hedef "+num(p.entry*(1+direction*DemoEngine.TAKE_MOVE)),10,DIM);
+   TextView details=text("Nominal "+String.format(Locale.US,"%,.2f",demo.nominal(p))+" USDT"+"    ·    Teminat "+String.format(Locale.US,"%,.2f",p.margin)+" USDT"+ "\nPiyasa "+(mark==null?"—":num(mark))+"    ·    Stop "+num(p.entry*(1-direction*DemoEngine.STOP_MOVE))+"    ·    Hedef "+num(p.entry*(1+direction*DemoEngine.TAKE_MOVE)),10,DIM);
    LinearLayout.LayoutParams dpv=matchWrap();dpv.topMargin=dp(8);card.addView(details,dpv);
    LinearLayout.LayoutParams cp=matchWrap();cp.topMargin=dp(13);card.addView(rule(),cp);
    TextView close=control("POZİSYONU KAPAT",TXT,RAISED,()->{
