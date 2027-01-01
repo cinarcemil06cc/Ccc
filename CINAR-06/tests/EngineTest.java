@@ -35,18 +35,39 @@ public class EngineTest {
   if (!d.open("BTCUSDT", "LONG", 100)) throw new AssertionError("open");
   if (d.open("BTCUSDT", "SHORT", 100)) throw new AssertionError("duplicate symbol");
   if (d.openCount() != 1) throw new AssertionError("count");
-  if (Math.abs(d.nominal(d.position("BTCUSDT")) - 750) > 1e-8) throw new AssertionError("nominal position size");
+  if (Math.abs(d.nominal(d.position("BTCUSDT")) - 3750) > 1e-8) throw new AssertionError("default margin and nominal position size");
+  if (Math.abs(d.availableBalance()-750)>1e-8) throw new AssertionError("reserved margin reduces available balance");
   if (!d.update("BTCUSDT", 98.7)) throw new AssertionError("protective stop");
   if (d.openCount() != 0 || d.trades() != 1) throw new AssertionError("stop close");
   if (d.balance() >= 1000) throw new AssertionError("fees/loss not applied");
   double stopPnl=d.history().get(0).pnl;
-  if (Math.abs(stopPnl - (-10.495125)) > 1e-6) throw new AssertionError("stop P/L and entry+exit fees");
+  if (Math.abs(stopPnl - (-52.475625)) > 1e-6) throw new AssertionError("stop P/L and entry+exit fees");
+  int[] stopCounts=d.tradeCounts(null);
+  if (stopCounts[0]!=1||stopCounts[1]!=0||stopCounts[2]!=1||stopCounts[3]!=0) throw new AssertionError("trade outcome breakdown");
   if (!d.open("PEPEUSDT", "SHORT", 0.001)) throw new AssertionError("short");
 
   DemoEngine liveEntry = new DemoEngine();
   if (!liveEntry.open("BTCUSDT", "LONG", 101, 0.5)) throw new AssertionError("live entry open");
   if (liveEntry.update("BTCUSDT", 100.9)) throw new AssertionError("small move must not close immediately");
   if (liveEntry.openCount() != 1) throw new AssertionError("live entry remains open");
+
+  DemoEngine configurable = new DemoEngine();
+  if (Math.abs(configurable.marginPerTrade()-250)>1e-8) throw new AssertionError("default margin");
+  configurable.setRisk(100, 5);
+  if (!configurable.open("SOLUSDT", "LONG", 100)) throw new AssertionError("configured risk open");
+  if (configurable.position("SOLUSDT")==null) throw new AssertionError("configured position missing");
+  if (Math.abs(configurable.marginPerTrade()-100)>1e-8 || configurable.leverage()!=5) throw new AssertionError("risk settings not applied");
+  if (Math.abs(configurable.nominal(configurable.position("SOLUSDT"))-500)>1e-8) throw new AssertionError("configured nominal size");
+  if (!configurable.open("ETHUSDT","SHORT",100)) throw new AssertionError("second configured position");
+  if (Math.abs(configurable.nominal(configurable.position("ETHUSDT"))-500)>1e-8) throw new AssertionError("configured second nominal size");
+  DemoEngine cappedMargin = new DemoEngine();cappedMargin.setRisk(600,5);
+  if (!cappedMargin.open("BTCUSDT","LONG",100)) throw new AssertionError("first reserved margin");
+  if (!cappedMargin.open("ETHUSDT","SHORT",100)) throw new AssertionError("remaining available margin");
+  if (Math.abs(cappedMargin.position("ETHUSDT").margin-400)>1e-8) throw new AssertionError("position margin capped to available balance");
+  if (cappedMargin.availableBalance()>1e-8) throw new AssertionError("fully reserved margin");
+  if (cappedMargin.open("ADAUSDT","LONG",100)) throw new AssertionError("do not exceed available paper margin");
+  if (!configurable.open("ADAUSDT","LONG",100,1.0,true)) throw new AssertionError("manual paper position");
+  if (!configurable.position("ADAUSDT").manual) throw new AssertionError("manual source tracking");
 
   DemoEngine trailing = new DemoEngine();
   if (!trailing.open("SOLUSDT", "LONG", 100, 0.2)) throw new AssertionError("trailing open");

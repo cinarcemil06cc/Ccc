@@ -6,15 +6,18 @@ public final class DemoEngine {
  public static final double START_BALANCE=1000,LEVERAGE=15,MARGIN_FRACTION=0.05,STOP_MOVE=0.012,TAKE_MOVE=0.024,FEE_RATE=0.0005;
  public static final int MAX_POSITIONS=3;
  public static final class Position {
-  public final String symbol,side;public final double entry,qty,margin;
+  public final String symbol,side;public final double entry,qty,margin;public final boolean manual;
    public double peakMove,atrPct;public int oppositeSignalBars;public long lastSignalBarTime,openedAt;
-  public Position(String s,String d,double e,double q,double m){this(s,d,e,q,m,0,1.0,0,0);}
-  public Position(String s,String d,double e,double q,double m,double peak){this(s,d,e,q,m,peak,1.0,0,0);}
+   public Position(String s,String d,double e,double q,double m){this(s,d,e,q,m,0,1.0,0,0,System.currentTimeMillis(),false);}
+   public Position(String s,String d,double e,double q,double m,double peak){this(s,d,e,q,m,peak,1.0,0,0,System.currentTimeMillis(),false);}
   public Position(String s,String d,double e,double q,double m,double peak,double atr,int opposite,long barTime){
-    this(s,d,e,q,m,peak,atr,opposite,barTime,System.currentTimeMillis());
+     this(s,d,e,q,m,peak,atr,opposite,barTime,System.currentTimeMillis(),false);
   }
    public Position(String s,String d,double e,double q,double m,double peak,double atr,int opposite,long barTime,long opened){
-    symbol=s;side=d;entry=e;qty=q;margin=m;peakMove=peak;atrPct=atr;oppositeSignalBars=opposite;lastSignalBarTime=barTime;openedAt=opened;
+     this(s,d,e,q,m,peak,atr,opposite,barTime,opened,false);
+   }
+   public Position(String s,String d,double e,double q,double m,double peak,double atr,int opposite,long barTime,long opened,boolean isManual){
+     symbol=s;side=d;entry=e;qty=q;margin=m;peakMove=peak;atrPct=atr;oppositeSignalBars=opposite;lastSignalBarTime=barTime;openedAt=opened;manual=isManual;
    }
  }
  public static final class ClosedTrade {
@@ -22,9 +25,13 @@ public final class DemoEngine {
   public ClosedTrade(String s,String d,double en,double ex,double p,String r,long t){symbol=s;side=d;entry=en;exit=ex;pnl=p;reason=r;time=t;}
  }
  private double balance=START_BALANCE;
+ private double marginPerTrade=250;
+ private int leverage=15;
  private final LinkedHashMap<String,Position> positions=new LinkedHashMap<>();
  private final ArrayList<ClosedTrade> history=new ArrayList<>(); // newest first
  public double balance(){return balance;}
+ public double reservedMargin(){double reserved=0;for(Position p:positions.values())reserved+=p.margin;return reserved;}
+ public double availableBalance(){return Math.max(0,balance-reservedMargin());}
  public int trades(){return history.size();}
  public int openCount(){return positions.size();}
  public Collection<Position> positions(){return positions.values();}
@@ -33,14 +40,22 @@ public final class DemoEngine {
  public double unrealized(Position p,double mark){return (mark-p.entry)*p.qty*(p.side.equals("LONG")?1:-1);}
  public double nominal(Position p){return p.qty*p.entry;}
  public double entryFee(Position p){return p.qty*p.entry*FEE_RATE;}
+ public double marginPerTrade(){return marginPerTrade;}
+ public int leverage(){return leverage;}
+ public void setRisk(double margin,int leverage){if(margin>=1&&margin<=1000&&leverage>=1&&leverage<=125){marginPerTrade=margin;this.leverage=leverage;}}
  public boolean open(String s,String side,double price){
-  return open(s,side,price,1.0);
+  return open(s,side,price,1.0,false);
  }
  public boolean open(String s,String side,double price,double atrPct){
-  if(s==null||price<=0||positions.containsKey(s)||positions.size()>=MAX_POSITIONS||balance<10)return false;
+  return open(s,side,price,atrPct,false);
+ }
+ public boolean open(String s,String side,double price,double atrPct,boolean manual){
+  if(s==null||price<=0||Double.isNaN(price)||Double.isInfinite(price)||positions.containsKey(s)||positions.size()>=MAX_POSITIONS)return false;
   if(!("LONG".equals(side)||"SHORT".equals(side)))return false;
-  double margin=balance*MARGIN_FRACTION,notional=margin*LEVERAGE;
-  positions.put(s,new Position(s,side,price,notional/price,margin,0,validAtr(atrPct)?atrPct:1.0,0,0));return true;
+  double available=availableBalance();if(available<1)return false;
+  double margin=Math.min(marginPerTrade,available);
+  double notional=margin*leverage;
+  positions.put(s,new Position(s,side,price,notional/price,margin,0,validAtr(atrPct)?atrPct:1.0,0,0,System.currentTimeMillis(),manual));return true;
  }
  public boolean update(String s,double mark){
   return update(s,mark,Double.NaN);
@@ -77,6 +92,8 @@ public final class DemoEngine {
   if(history.size()>300)history.remove(history.size()-1);
  }
  public boolean recentlyClosed(String s,long now){for(ClosedTrade t:history)if(t.symbol.equals(s)&&now-t.time<10800000L)return true;return false;}
+ /** Counts are returned as total, profitable, losing and break-even closed trades. */
+ public int[] tradeCounts(String side){int total=0,wins=0,losses=0,flat=0;for(ClosedTrade t:history){if(side!=null&&!side.equals(t.side))continue;total++;if(t.pnl>0)wins++;else if(t.pnl<0)losses++;else flat++;}return new int[]{total,wins,losses,flat};}
  /** {win rate %, net P/L, profit factor, max drawdown %} over stored history. */
  public double[] stats(){int w=0;double up=0,dn=0,net=0;for(ClosedTrade t:history){net+=t.pnl;if(t.pnl>0){w++;up+=t.pnl;}else dn-=t.pnl;}double eq=START_BALANCE,peak=eq,dd=0;for(double v:curve()){eq=v;peak=Math.max(peak,eq);dd=Math.max(dd,(peak-eq)/peak*100);}return new double[]{history.isEmpty()?0:100.0*w/history.size(),net,dn==0?Double.NaN:up/dn,dd};}
  public List<Double> curve(){List<Double> c=new ArrayList<>();double e=START_BALANCE;c.add(e);for(int i=history.size()-1;i>=0;i--){e+=history.get(i).pnl;c.add(e);}return c;}
