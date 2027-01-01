@@ -4,19 +4,19 @@
 - Binance USDⓈ-M Futures herkese açık piyasa verileri; API anahtarı gerekmez.
 - `exchangeInfo` ile Binance USDⓈ-M'deki tüm aktif USDT marjinli sürekli sözleşmeleri (listelenen meme coinler dahil) evrene alır; her 30 dakikalık tarama döngüsünde bütün evreni dolaşır. Spot piyasadaki, Binance Futures'ta listelenmeyen veya USDT sürekli sözleşmesi olmayan coinler kapsama girmez.
 - 1 saatlik teyidin üzerine 4 saatlik kapanmış mum yönü eklenir; yüksek zaman dilimi trendi, EMA, MACD, RSI ve momentum birlikte doğrulanmadan pozisyon açılmaz.
-- Varsayılan kalite filtresi 5/6 teyit puanı, 1.2x göreli hacim, dar LONG/SHORT RSI aralıklarıdır. Aynı sembolde 3 saatlik işlem kapatma bekleme süresi bulunur.
+- Varsayılan kalite filtresi 6/6 teyit puanı, 1.5x göreli hacim, dar LONG/SHORT RSI aralıklarıdır. Aynı sembolde 6 saatlik işlem kapatma bekleme süresi bulunur.
 - Eşzamanlı sanal pozisyon sayısı risk yoğunlaşmasını azaltmak için 3 ile sınırlandırılmıştır.
-- Varsayılan işlem teminatı 250 USDT ve kaldıraç 15x'tir; Piyasa > Risk ayarından teminat 1–1000 USDT, kaldıraç 1x–125x arasında düzenlenebilir.
+- Varsayılan işlem teminatı 250 USDT ve kaldıraç 10x'tir; Piyasa > Risk ayarından teminat 1–1000 USDT, kaldıraç 1x–125x arasında düzenlenebilir.
 - Öne çıkan sinyal kartlarından LONG veya SHORT yönünü seçerek manuel sanal işlem açılabilir; güncel fiyat gerekir. Uygulama gerçek emir göndermez.
 - Sinyalleri yalnızca kapanmış 1 saatlik mumlarla üretir. EMA hızlı/yavaş yönü, fiyat-EMA50 ve EMA50-EMA200 trendi, MACD, RSI, göreli hacim ve ATR birlikte analiz edilir; teyit puanı 0-6 aralığındadır.
 - Her tam evren taraması tamamlandığında, en az puan/hacim eşiğini geçen en iyi 5 sembolü sıralar ve listeler. Olağan koşullarda tarama turu yaklaşık 30 dakika sürer.
-- 1.000 USDT sanal bakiye, 15x varsayımsal kaldıraç, en fazla 3 eşzamanlı sanal pozisyon.
+- 1.000 USDT sanal bakiye, 10x varsayımsal kaldıraç, en fazla 3 eşzamanlı sanal pozisyon.
 - 30 günlük sayaç ve sanal bakiye cihazda SharedPreferences ile saklanır.
 - İşlemler yalnızca sanaldır; gerçek emir, API anahtarı veya para çekme özelliği yoktur.
 
 ## Demo varsayımları
-- Varsayılan işlem başı teminat 250 USDT, kaldıraç 15x'tir; ikisi uygulama içinden değiştirilebilir. Nominal tutar teminat × kaldıraçtır. Birden fazla açık pozisyon toplam serbest bakiyeyi aşamaz.
-- Fiyat aleyhe %1,2 giderse koruyucu stop; lehe %2,4 giderse hedef. Kâr %1'e ulaştıktan sonra ATR'ye göre ayarlanan (en az %1, en çok %4) iz süren stop uygulanır.
+- Varsayılan işlem başı teminat 250 USDT, kaldıraç 10x'tir; ikisi uygulama içinden değiştirilebilir. Nominal tutar teminat × kaldıraçtır. Birden fazla açık pozisyon toplam serbest bakiyeyi aşamaz.
+- Açılıştan sonraki 30 dakika erken stop korunmasıdır. Sonrasında fiyatta aleyhe %1,8 giderse koruyucu stop; lehe %3,6 giderse hedef kapanışı uygulanır. Kâr %1'e ulaştıktan sonra ATR'ye göre ayarlanan (en az %1, en çok %4) iz süren stop uygulanır.
 - Açık pozisyonun ters yönünde yeterli puanlı sinyal iki ayrı kapanmış 1 saatlik mumda doğrulanırsa ve tahmini açılış/kapanış ücretlerinden sonra pozisyon kârdaysa kapatılır. Tek mumluk sinyal veya küçük geri çekilme tek başına kapanış oluşturmaz. Ters sinyal zarardaki pozisyonu erken kapatmaz; sabit koruyucu stop çalışmaya devam eder.
 - Açılış/kapanış komisyonu varsayımı işlem nominalinin %0,05'i.
 - Fonlama, slipaj, kademeli likidasyon, emir defteri derinliği ve ani fiyat boşlukları tam modellenmez. Sinyaller yatırım tavsiyesi veya kâr vaadi değildir.
@@ -25,9 +25,9 @@
 ## Derleme
 Android Studio, JDK 17+, Android SDK Platform 35 ve Android Gradle Plugin 8.7.3 gerekir.
 Yerel debug derlemesi: `gradle :app:assembleDebug`.
-Kurulum dosyası: `CINAR-06-v3.3.11.apk`.
+Kurulum dosyası: `CINAR-06-v3.3.12.apk`.
 
-GitHub Actions iş akışı `.github/workflows/build-apk.yml` içindedir. `main` veya `master` dalına push edildiğinde debug APK oluşturur ve `CINAR-06-v3.3.11-apk` artifact'i olarak yayımlar. APK'yı artifact ZIP'inden çıkarıp kurun. CI debug anahtarı her derlemede değiştiğinden güncelleme sırasında imza uyuşmazlığı olabilir; bu durumda eski uygulamayı kaldırıp yeni APK'yı kurun.
+GitHub Actions iş akışı `.github/workflows/build-apk.yml` içindedir. `main` veya `master` dalına push edildiğinde debug APK oluşturur ve `CINAR-06-v3.3.12-apk` artifact'i olarak yayımlar. APK'yı artifact ZIP'inden çıkarıp kurun. CI debug anahtarı her derlemede değiştiğinden güncelleme sırasında imza uyuşmazlığı olabilir; bu durumda eski uygulamayı kaldırıp yeni APK'yı kurun.
 
 ## Test sınırı
 Bu çalışma ortamında Android SDK/Gradle yüklü değilse gerçek APK derlemesi ve fiziksel cihaz testi yapılamaz. GitHub Actions başarılı olursa APK artifact olarak indirilebilir. İlk kurulumda internet erişimi gerekir.
@@ -36,7 +36,7 @@ Bu çalışma ortamında Android SDK/Gradle yüklü değilse gerçek APK derleme
 - Telefonda görünen ad: ÇINAR-06
 - Uygulama simgesi yazısı: CNR
 - Paket kimliği: `com.cemil.sanalbot`
-- Sürüm: 3.3.11
+- Sürüm: 3.3.12
 - Kurulum paketi dosya adı (yeniden adlandırma): `CINAR-06.apk`
 
 ## 3.3.0
@@ -63,6 +63,12 @@ Bu çalışma ortamında Android SDK/Gradle yüklü değilse gerçek APK derleme
 - İşlem teminatı varsayılanı 250 USDT yapıldı; kaldıraç ve teminat uygulama içinden ayarlanabilir.
 - Önerilen paritelerde LONG/SHORT seçimiyle manuel sanal işlem açma eklendi.
 - Performans ekranına kârlı, zararlı, başabaş ve yön bazlı işlem adetleri eklendi.
+
+## 3.3.12
+- Otomatik işlem açılışları 6/6 teyit, 1.5x göreli hacim ve 1 saatlik momentum kalitesine göre filtrelendi.
+- Açılıştan sonraki 30 dakikada erken stop koruması uygulandı.
+- Varsayılan kaldıraç 10x'e düşürüldü; koruyucu stop %1,8 ve hedef %3,6 yapıldı.
+- Bir sembol kapandıktan sonra tekrar açılma süresi 6 saat yapıldı.
 
 ## 3.3.1
 - Tüm aktif USDT-M sürekli sözleşmeleri daha geniş gruplar halinde taranır ve puanına göre sıralanır.

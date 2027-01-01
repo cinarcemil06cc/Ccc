@@ -30,25 +30,28 @@ public class EngineTest {
   if (!MarketEngine.higherTimeframeConfirmed(trend, "LONG")) throw new AssertionError("4h long confirmation");
   if (!MarketEngine.higherTimeframeConfirmed(downtrend, "SHORT")) throw new AssertionError("4h short confirmation");
   if (MarketEngine.higherTimeframeConfirmed(increasing, "LONG")) throw new AssertionError("overbought 4h confirmation");
+  if (!MarketEngine.executionConfirmed(trend, "LONG", 1.8, 1.0)) throw new AssertionError("execution quality");
+  if (MarketEngine.executionConfirmed(increasing, "LONG", 1.8, 1.0)) throw new AssertionError("weak execution rejection");
 
   DemoEngine d = new DemoEngine();
   if (!d.open("BTCUSDT", "LONG", 100)) throw new AssertionError("open");
   if (d.open("BTCUSDT", "SHORT", 100)) throw new AssertionError("duplicate symbol");
   if (d.openCount() != 1) throw new AssertionError("count");
-  if (Math.abs(d.nominal(d.position("BTCUSDT")) - 3750) > 1e-8) throw new AssertionError("default margin and nominal position size");
+  if (Math.abs(d.nominal(d.position("BTCUSDT")) - 2500) > 1e-8) throw new AssertionError("default margin and nominal position size");
   if (Math.abs(d.availableBalance()-750)>1e-8) throw new AssertionError("reserved margin reduces available balance");
-  if (!d.update("BTCUSDT", 98.7)) throw new AssertionError("protective stop");
+  d.position("BTCUSDT").openedAt=0;
+  if (!d.update("BTCUSDT", 98.0)) throw new AssertionError("protective stop");
   if (d.openCount() != 0 || d.trades() != 1) throw new AssertionError("stop close");
   if (d.balance() >= 1000) throw new AssertionError("fees/loss not applied");
   double stopPnl=d.history().get(0).pnl;
-  if (Math.abs(stopPnl - (-52.475625)) > 1e-6) throw new AssertionError("stop P/L and entry+exit fees");
+  if (Math.abs(stopPnl - (-52.475)) > 1e-6) throw new AssertionError("stop P/L and entry+exit fees");
   int[] stopCounts=d.tradeCounts(null);
   if (stopCounts[0]!=1||stopCounts[1]!=0||stopCounts[2]!=1||stopCounts[3]!=0) throw new AssertionError("trade outcome breakdown");
   if (!d.open("PEPEUSDT", "SHORT", 0.001)) throw new AssertionError("short");
 
   DemoEngine liveEntry = new DemoEngine();
   if (!liveEntry.open("BTCUSDT", "LONG", 101, 0.5)) throw new AssertionError("live entry open");
-  if (liveEntry.update("BTCUSDT", 100.9)) throw new AssertionError("small move must not close immediately");
+  if (liveEntry.update("BTCUSDT", 98)) throw new AssertionError("minimum hold must prevent immediate stop");
   if (liveEntry.openCount() != 1) throw new AssertionError("live entry remains open");
 
   DemoEngine configurable = new DemoEngine();
@@ -71,7 +74,8 @@ public class EngineTest {
 
   DemoEngine trailing = new DemoEngine();
   if (!trailing.open("SOLUSDT", "LONG", 100, 0.2)) throw new AssertionError("trailing open");
-  if (trailing.update("SOLUSDT", 101.8)) throw new AssertionError("small retracement");
+  trailing.position("SOLUSDT").openedAt=0;
+  if (trailing.update("SOLUSDT", 101.8)) throw new AssertionError("small gain must not close before target");
   if (!trailing.update("SOLUSDT", 100.7)) throw new AssertionError("volatility-aware trailing stop");
   if (trailing.openCount() != 0 || trailing.trades() != 1) throw new AssertionError("trailing close");
 

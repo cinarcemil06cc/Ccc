@@ -291,8 +291,8 @@ public class MainActivity extends Activity {
     double mv=Double.parseDouble(volume.getText().toString().trim()),lm=Double.parseDouble(longMin.getText().toString().trim()),lx=Double.parseDouble(longMax.getText().toString().trim()),sm=Double.parseDouble(shortMin.getText().toString().trim()),sx=Double.parseDouble(shortMax.getText().toString().trim());
     if(f<2||s<=f||n<0||n>6||mv<0||lm<0||lx>100||sm<0||sx>100||lm>lx||sm>sx){Toast.makeText(this,"Geçersiz aralık.",Toast.LENGTH_SHORT).show();return;}
     bot.fastEma=f;bot.slowEma=s;bot.minScore=n;bot.minVolume=mv;bot.longRsiMin=lm;bot.longRsiMax=lx;bot.shortRsiMin=sm;bot.shortRsiMax=sx;
-    bot.prefs().edit().putInt("fastEma",f).putInt("slowEma",s).putInt("minScore7",n).putFloat("minVolume7",(float)mv)
-     .putFloat("longRsiMin7",(float)lm).putFloat("longRsiMax7",(float)lx).putFloat("shortRsiMin7",(float)sm).putFloat("shortRsiMax7",(float)sx).apply();
+    bot.prefs().edit().putInt("fastEma",f).putInt("slowEma",s).putInt("minScore8",n).putFloat("minVolume8",(float)mv)
+     .putFloat("longRsiMin8",(float)lm).putFloat("longRsiMax8",(float)lx).putFloat("shortRsiMin8",(float)sm).putFloat("shortRsiMax8",(float)sx).apply();
     render();Toast.makeText(this,"Ayarlar kaydedildi.",Toast.LENGTH_SHORT).show();
    }catch(Exception e){Toast.makeText(this,"Sayısal değer girin.",Toast.LENGTH_SHORT).show();}
   }).setNegativeButton("Vazgeç",null).show();
@@ -302,7 +302,7 @@ public class MainActivity extends Activity {
   box.addView(label("İşlem başı teminat (USDT)",12,DIM));
   EditText margin=input("Teminat: 1–1000 USDT",two(demo.marginPerTrade()));box.addView(margin);
   box.addView(label("Kaldıraç (1x–125x)",12,DIM));EditText leverage=input("Kaldıraç",Integer.toString(demo.leverage()));box.addView(leverage);
-  TextView explanation=text("Varsayılan: 250 USDT teminat · 15x. Nominal işlem büyüklüğü teminat × kaldıraçtır. Bu ayar yalnızca sanal işlemleri etkiler.",11,DIM);
+  TextView explanation=text("Varsayılan: 250 USDT teminat · 10x. Nominal işlem büyüklüğü teminat × kaldıraçtır. Bu ayar yalnızca sanal işlemleri etkiler.",11,DIM);
   LinearLayout.LayoutParams exp=matchWrap();exp.topMargin=dp(10);box.addView(explanation,exp);
   new AlertDialog.Builder(this).setTitle("Sanal işlem riski").setView(sc).setPositiveButton("Kaydet",(d,w)->{
    try{

@@ -8,12 +8,12 @@ final class Bot {
  private static Bot one;
  static synchronized Bot of(Context c){if(one==null)one=new Bot(c.getApplicationContext());return one;}
  final Context app;Runnable listener;
- static final class Row{String sym,signal;double price,rsi,e9,e21,e50,e200,macd,atr,vol;int score;long closeTime,analyzedAt;boolean h4Confirmed;
+ static final class Row{String sym,signal;double price,rsi,e9,e21,e50,e200,macd,atr,vol;int score;long closeTime,analyzedAt;boolean h4Confirmed,executionConfirmed;
   int score(){return score;}}
  final Handler ui=new Handler(Looper.getMainLooper());final ExecutorService io=Executors.newSingleThreadExecutor();
  final DemoEngine demo=new DemoEngine();final Map<String,Double> marks=new HashMap<>();final Map<String,Row> rows=new LinkedHashMap<>();
  final ArrayList<Row> topFive=new ArrayList<>();final ArrayList<String> symbols=new ArrayList<>();int cursor,tick,gen,total;boolean running,busy;long trialStart,topFiveUpdatedAt,symbolsLoadedAt;String note="Hazır. Taramayı başlatın.";
- int fastEma=9,slowEma=21,minScore=5;double longRsiMin=52,longRsiMax=65,shortRsiMin=35,shortRsiMax=48,minVolume=1.2;
+ int fastEma=9,slowEma=21,minScore=6;double longRsiMin=54,longRsiMax=64,shortRsiMin=36,shortRsiMax=46,minVolume=1.5;
  final Runnable poll=new Runnable(){public void run(){if(!running)return;if(expired()){BotService.stop(app,"30 günlük deneme süresi doldu.");return;}fetch(tick++%4==0);ui.postDelayed(this,15000);}};
  private Bot(Context c){app=c;restore();}
  boolean expired(){return System.currentTimeMillis()-trialStart>=TRIAL_MS;}
@@ -34,6 +34,7 @@ final class Bot {
   if(h4.size()<200)return null;
   Row r=new Row();r.sym=s;r.price=c.get(c.size()-1);r.signal=MarketEngine.signal(c,fastEma,slowEma,longRsiMin,longRsiMax,shortRsiMin,shortRsiMax);r.rsi=MarketEngine.rsi(c,14);r.e9=MarketEngine.ema(c,fastEma);r.e21=MarketEngine.ema(c,slowEma);r.e50=MarketEngine.ema(c,50);r.e200=MarketEngine.ema(c,200);r.macd=MarketEngine.macdHist(c);r.atr=MarketEngine.atrPct(h,l,c,14);r.closeTime=closeTime;r.analyzedAt=System.currentTimeMillis();
   r.h4Confirmed=MarketEngine.higherTimeframeConfirmed(h4,r.signal);
+  r.executionConfirmed=MarketEngine.executionConfirmed(c,r.signal,r.vol,r.atr);
   double avg=0;for(int i=v.size()-21;i<v.size()-1;i++)avg+=v.get(i)/20;r.vol=avg>0?v.get(v.size()-1)/avg:0;r.score=MarketEngine.score(c,r.vol,r.atr,r.signal,fastEma,slowEma);return r;}
  void fetch(boolean scan){if(busy)return;busy=true;final int g=gen;io.execute(()->{
    Map<String,Double> px=new HashMap<>();List<Row> found=new ArrayList<>();String err=null;int failures=0;boolean cycleComplete=false;
@@ -45,7 +46,7 @@ final class Bot {
     for(Row r:found){rows.remove(r.sym);rows.put(r.sym,r);double mark=marks.containsKey(r.sym)?marks.get(r.sym):r.price;
      if(demo.update(r.sym,mark,r.atr)){DemoEngine.ClosedTrade t=demo.history().get(0);alert(r.sym+" "+t.reason+" • "+String.format(Locale.US,"%+.2f USDT",t.pnl));}
      if(demo.evaluateSignal(r.sym,r.signal,r.score,r.closeTime,mark)){DemoEngine.ClosedTrade t=demo.history().get(0);alert(r.sym+" ters sinyal ile kapandı • "+String.format(Locale.US,"%+.2f USDT",t.pnl));}
-     else if(r.h4Confirmed&&r.score()>=minScore&&r.vol>=minVolume&&!demo.recentlyClosed(r.sym,System.currentTimeMillis()))if(demo.open(r.sym,r.signal,mark,r.atr))alert(r.sym+" "+r.signal+" açıldı • "+mark);}
+     else if(r.h4Confirmed&&r.executionConfirmed&&r.score()>=minScore&&r.vol>=minVolume&&!demo.recentlyClosed(r.sym,System.currentTimeMillis()))if(demo.open(r.sym,r.signal,mark,r.atr))alert(r.sym+" "+r.signal+" açıldı • "+mark);}
     if(completed)refreshTopFive();
     note=error!=null?"Veri hatası: "+error:"Canlı • "+rows.size()+"/"+total+" sözleşme analiz edildi"+(failed>0?" • "+failed+" sembol analiz edilemedi":"")+(completed?" • İlk 5 güncellendi":"")+" • "+String.format(Locale.US,"%tT",System.currentTimeMillis());save();changed();});});}
  void refreshTopFive(){List<Row> ranked=new ArrayList<>();long now=System.currentTimeMillis();for(Row r:rows.values())if(r.h4Confirmed&&!"BEKLE".equals(r.signal)&&r.score()>=minScore&&r.vol>=minVolume&&now-r.analyzedAt<=40L*60*1000)ranked.add(r);
@@ -55,9 +56,9 @@ final class Bot {
 
  SharedPreferences prefs(){return app.getSharedPreferences("cinar06_demo",Context.MODE_PRIVATE);}
  void restore(){SharedPreferences p=app.getSharedPreferences("cinar06_demo",Context.MODE_PRIVATE);trialStart=p.getLong("trialStart",0);if(trialStart==0){trialStart=System.currentTimeMillis();p.edit().putLong("trialStart",trialStart).apply();}
-  fastEma=p.getInt("fastEma",9);slowEma=p.getInt("slowEma",21);minScore=p.getInt("minScore7",5);minVolume=p.getFloat("minVolume7",1.2f);
-  longRsiMin=p.getFloat("longRsiMin7",52f);longRsiMax=p.getFloat("longRsiMax7",65f);shortRsiMin=p.getFloat("shortRsiMin7",35f);shortRsiMax=p.getFloat("shortRsiMax7",48f);
-   demo.setRisk(p.getFloat("marginPerTrade",250f),p.getInt("leverage",15));
+  fastEma=p.getInt("fastEma",9);slowEma=p.getInt("slowEma",21);minScore=p.getInt("minScore8",6);minVolume=p.getFloat("minVolume8",1.5f);
+  longRsiMin=p.getFloat("longRsiMin8",54f);longRsiMax=p.getFloat("longRsiMax8",64f);shortRsiMin=p.getFloat("shortRsiMin8",36f);shortRsiMax=p.getFloat("shortRsiMax8",46f);
+   demo.setRisk(p.getFloat("marginPerTrade",250f),p.getInt("leverage",10));
   try{demo.restoreBalance(p.contains("balance2")?Double.parseDouble(p.getString("balance2","1000")):p.getFloat("balance",1000));
    JSONArray a=new JSONArray(p.getString("history","[]"));for(int i=0;i<a.length();i++){JSONObject x=a.getJSONObject(i);demo.restoreTrade(new DemoEngine.ClosedTrade(x.getString("symbol"),x.getString("side"),x.getDouble("entry"),x.getDouble("exit"),x.getDouble("pnl"),x.getString("reason"),x.optLong("time")));}
    JSONArray o=new JSONArray(p.getString("positions","[]"));for(int i=0;i<o.length();i++){JSONObject x=o.getJSONObject(i);demo.restorePosition(new DemoEngine.Position(x.getString("symbol"),x.getString("side"),x.getDouble("entry"),x.getDouble("qty"),x.getDouble("margin"),x.optDouble("peakMove"),x.optDouble("atrPct",1.0),x.optInt("oppositeSignalBars",0),x.optLong("lastSignalBarTime",0),x.optLong("openedAt",0),x.optBoolean("manual",false)));}

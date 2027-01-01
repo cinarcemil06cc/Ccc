@@ -3,7 +3,8 @@ import java.util.*;
 
 /** Paper-only futures ledger. Never sends exchange orders. */
 public final class DemoEngine {
- public static final double START_BALANCE=1000,LEVERAGE=15,MARGIN_FRACTION=0.05,STOP_MOVE=0.012,TAKE_MOVE=0.024,FEE_RATE=0.0005;
+ public static final double START_BALANCE=1000,LEVERAGE=10,MARGIN_FRACTION=0.05,STOP_MOVE=0.018,TAKE_MOVE=0.036,FEE_RATE=0.0005;
+ public static final long MINIMUM_HOLD_MS=30L*60*1000;
  public static final int MAX_POSITIONS=3;
  public static final class Position {
   public final String symbol,side;public final double entry,qty,margin;public final boolean manual;
@@ -26,7 +27,7 @@ public final class DemoEngine {
  }
  private double balance=START_BALANCE;
  private double marginPerTrade=250;
- private int leverage=15;
+ private int leverage=10;
  private final LinkedHashMap<String,Position> positions=new LinkedHashMap<>();
  private final ArrayList<ClosedTrade> history=new ArrayList<>(); // newest first
  public double balance(){return balance;}
@@ -65,6 +66,9 @@ public final class DemoEngine {
   if(validAtr(atrPct))p.atrPct=atrPct;
   double move=(mark-p.entry)/p.entry*(p.side.equals("LONG")?1:-1);
   if(move>p.peakMove)p.peakMove=move;
+   long positionAge=System.currentTimeMillis()-p.openedAt;
+   boolean matured=p.openedAt<=0||positionAge>=MINIMUM_HOLD_MS;
+   if(!matured)return false;
   if(move>=TAKE_MOVE){close(p,mark,"HEDEF");return true;}
   if(move<=-STOP_MOVE){close(p,mark,"STOP");return true;}
   double trailDistance=Math.max(0.01,Math.min(0.04,p.atrPct*1.5/100.0));
@@ -91,7 +95,7 @@ public final class DemoEngine {
   history.add(0,new ClosedTrade(p.symbol,p.side,p.entry,mark,pnl,reason,System.currentTimeMillis()));
   if(history.size()>300)history.remove(history.size()-1);
  }
- public boolean recentlyClosed(String s,long now){for(ClosedTrade t:history)if(t.symbol.equals(s)&&now-t.time<10800000L)return true;return false;}
+ public boolean recentlyClosed(String s,long now){for(ClosedTrade t:history)if(t.symbol.equals(s)&&now-t.time<21600000L)return true;return false;}
  /** Counts are returned as total, profitable, losing and break-even closed trades. */
  public int[] tradeCounts(String side){int total=0,wins=0,losses=0,flat=0;for(ClosedTrade t:history){if(side!=null&&!side.equals(t.side))continue;total++;if(t.pnl>0)wins++;else if(t.pnl<0)losses++;else flat++;}return new int[]{total,wins,losses,flat};}
  /** {win rate %, net P/L, profit factor, max drawdown %} over stored history. */
