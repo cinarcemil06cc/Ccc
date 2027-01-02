@@ -151,7 +151,7 @@ public class MainActivity extends Activity {
    if(!r.h4Confirmed||r.score()<bot.minScore||r.vol<bot.minVolume)continue;
    addCard(marketRow(r,0));shown++;
   }
-  if(rows.isEmpty()||shown==0)emptyState(rows.isEmpty()?"Analiz verisi yok":"Bu filtrede sonuç yok",rows.isEmpty()?"Taramayı başlatınca piyasa analizleri burada görünür.":"Filtreleri değiştirin veya piyasa taramasının tamamlanmasını bekleyin.");
+  if(rows.isEmpty()||shown==0)emptyState(rows.isEmpty()?"Analiz verisi bekleniyor":"Şu an açılacak sinyal bulunmadı",rows.isEmpty()?"Taramayı başlatınca piyasa analizi burada görünür.":bot.running?"Koşullar yeniden taranırken bekleyin · Tüm analizler görünümünü açabilirsiniz.":"Tarama başlatılmadı. Canlı piyasa analizini başlatın.");
  }
  LinearLayout marketRow(Bot.Row r,int rank){
   LinearLayout card=vertical();card.setPadding(dp(12),dp(11),dp(12),dp(11));card.setBackground(rounded(CARD,17,LINE));
@@ -291,8 +291,8 @@ public class MainActivity extends Activity {
     double mv=Double.parseDouble(volume.getText().toString().trim()),lm=Double.parseDouble(longMin.getText().toString().trim()),lx=Double.parseDouble(longMax.getText().toString().trim()),sm=Double.parseDouble(shortMin.getText().toString().trim()),sx=Double.parseDouble(shortMax.getText().toString().trim());
     if(f<2||s<=f||n<0||n>6||mv<0||lm<0||lx>100||sm<0||sx>100||lm>lx||sm>sx){Toast.makeText(this,"Geçersiz aralık.",Toast.LENGTH_SHORT).show();return;}
     bot.fastEma=f;bot.slowEma=s;bot.minScore=n;bot.minVolume=mv;bot.longRsiMin=lm;bot.longRsiMax=lx;bot.shortRsiMin=sm;bot.shortRsiMax=sx;
-    bot.prefs().edit().putInt("fastEma",f).putInt("slowEma",s).putInt("minScore8",n).putFloat("minVolume8",(float)mv)
-     .putFloat("longRsiMin8",(float)lm).putFloat("longRsiMax8",(float)lx).putFloat("shortRsiMin8",(float)sm).putFloat("shortRsiMax8",(float)sx).apply();
+    bot.prefs().edit().putInt("fastEma",f).putInt("slowEma",s).putInt("minScore10",n).putFloat("minVolume10",(float)mv)
+    .putFloat("longRsiMin10",(float)lm).putFloat("longRsiMax10",(float)lx).putFloat("shortRsiMin10",(float)sm).putFloat("shortRsiMax10",(float)sx).apply();
     render();Toast.makeText(this,"Ayarlar kaydedildi.",Toast.LENGTH_SHORT).show();
    }catch(Exception e){Toast.makeText(this,"Sayısal değer girin.",Toast.LENGTH_SHORT).show();}
   }).setNegativeButton("Vazgeç",null).show();

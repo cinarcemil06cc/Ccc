@@ -34,8 +34,9 @@ final class Bot {
   if(h4.size()<200)return null;
   Row r=new Row();r.sym=s;r.price=c.get(c.size()-1);r.signal=MarketEngine.signal(c,fastEma,slowEma,longRsiMin,longRsiMax,shortRsiMin,shortRsiMax);r.rsi=MarketEngine.rsi(c,14);r.e9=MarketEngine.ema(c,fastEma);r.e21=MarketEngine.ema(c,slowEma);r.e50=MarketEngine.ema(c,50);r.e200=MarketEngine.ema(c,200);r.macd=MarketEngine.macdHist(c);r.atr=MarketEngine.atrPct(h,l,c,14);r.closeTime=closeTime;r.analyzedAt=System.currentTimeMillis();
   r.h4Confirmed=MarketEngine.higherTimeframeConfirmed(h4,r.signal);
+  double avg=0;for(int i=v.size()-21;i<v.size()-1;i++)avg+=v.get(i)/20;r.vol=avg>0?v.get(v.size()-1)/avg:0;
   r.executionConfirmed=MarketEngine.executionConfirmed(c,r.signal,r.vol,r.atr);
-  double avg=0;for(int i=v.size()-21;i<v.size()-1;i++)avg+=v.get(i)/20;r.vol=avg>0?v.get(v.size()-1)/avg:0;r.score=MarketEngine.score(c,r.vol,r.atr,r.signal,fastEma,slowEma);return r;}
+  r.score=MarketEngine.score(c,r.vol,r.atr,r.signal,fastEma,slowEma);return r;}
  void fetch(boolean scan){if(busy)return;busy=true;final int g=gen;io.execute(()->{
    Map<String,Double> px=new HashMap<>();List<Row> found=new ArrayList<>();String err=null;int failures=0;boolean cycleComplete=false;
    try{JSONArray a=new JSONArray(get("/fapi/v1/ticker/price"));for(int i=0;i<a.length();i++)px.put(a.getJSONObject(i).getString("symbol"),a.getJSONObject(i).getDouble("price"));
@@ -56,8 +57,8 @@ final class Bot {
 
  SharedPreferences prefs(){return app.getSharedPreferences("cinar06_demo",Context.MODE_PRIVATE);}
  void restore(){SharedPreferences p=app.getSharedPreferences("cinar06_demo",Context.MODE_PRIVATE);trialStart=p.getLong("trialStart",0);if(trialStart==0){trialStart=System.currentTimeMillis();p.edit().putLong("trialStart",trialStart).apply();}
-  fastEma=p.getInt("fastEma",9);slowEma=p.getInt("slowEma",21);minScore=p.getInt("minScore8",6);minVolume=p.getFloat("minVolume8",1.5f);
-  longRsiMin=p.getFloat("longRsiMin8",54f);longRsiMax=p.getFloat("longRsiMax8",64f);shortRsiMin=p.getFloat("shortRsiMin8",36f);shortRsiMax=p.getFloat("shortRsiMax8",46f);
+  fastEma=p.getInt("fastEma",9);slowEma=p.getInt("slowEma",21);minScore=p.getInt("minScore10",6);minVolume=p.getFloat("minVolume10",1.5f);
+  longRsiMin=p.getFloat("longRsiMin10",54f);longRsiMax=p.getFloat("longRsiMax10",64f);shortRsiMin=p.getFloat("shortRsiMin10",36f);shortRsiMax=p.getFloat("shortRsiMax10",46f);
    demo.setRisk(p.getFloat("marginPerTrade",250f),p.getInt("leverage",10));
   try{demo.restoreBalance(p.contains("balance2")?Double.parseDouble(p.getString("balance2","1000")):p.getFloat("balance",1000));
    JSONArray a=new JSONArray(p.getString("history","[]"));for(int i=0;i<a.length();i++){JSONObject x=a.getJSONObject(i);demo.restoreTrade(new DemoEngine.ClosedTrade(x.getString("symbol"),x.getString("side"),x.getDouble("entry"),x.getDouble("exit"),x.getDouble("pnl"),x.getString("reason"),x.optLong("time")));}

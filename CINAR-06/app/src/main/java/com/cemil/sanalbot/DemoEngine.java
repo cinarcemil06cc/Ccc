@@ -95,7 +95,7 @@ public final class DemoEngine {
   history.add(0,new ClosedTrade(p.symbol,p.side,p.entry,mark,pnl,reason,System.currentTimeMillis()));
   if(history.size()>300)history.remove(history.size()-1);
  }
- public boolean recentlyClosed(String s,long now){for(ClosedTrade t:history)if(t.symbol.equals(s)&&now-t.time<21600000L)return true;return false;}
+ public boolean recentlyClosed(String s,long now){for(ClosedTrade t:history)if(t.symbol.equals(s)&&now-t.time<3600000L)return true;return false;}
  /** Counts are returned as total, profitable, losing and break-even closed trades. */
  public int[] tradeCounts(String side){int total=0,wins=0,losses=0,flat=0;for(ClosedTrade t:history){if(side!=null&&!side.equals(t.side))continue;total++;if(t.pnl>0)wins++;else if(t.pnl<0)losses++;else flat++;}return new int[]{total,wins,losses,flat};}
  /** {win rate %, net P/L, profit factor, max drawdown %} over stored history. */

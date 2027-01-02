@@ -4,7 +4,7 @@
 - Binance USDⓈ-M Futures herkese açık piyasa verileri; API anahtarı gerekmez.
 - `exchangeInfo` ile Binance USDⓈ-M'deki tüm aktif USDT marjinli sürekli sözleşmeleri (listelenen meme coinler dahil) evrene alır; her 30 dakikalık tarama döngüsünde bütün evreni dolaşır. Spot piyasadaki, Binance Futures'ta listelenmeyen veya USDT sürekli sözleşmesi olmayan coinler kapsama girmez.
 - 1 saatlik teyidin üzerine 4 saatlik kapanmış mum yönü eklenir; yüksek zaman dilimi trendi, EMA, MACD, RSI ve momentum birlikte doğrulanmadan pozisyon açılmaz.
-- Varsayılan kalite filtresi 6/6 teyit puanı, 1.5x göreli hacim, dar LONG/SHORT RSI aralıklarıdır. Aynı sembolde 6 saatlik işlem kapatma bekleme süresi bulunur.
+- Otomatik işlem açılışı yalnızca 6/6 teyit puanı ve 1.5x göreli hacim ile açılır. Aynı sembolde 1 saatlik işlem kapatma bekleme süresi bulunur.
 - Eşzamanlı sanal pozisyon sayısı risk yoğunlaşmasını azaltmak için 3 ile sınırlandırılmıştır.
 - Varsayılan işlem teminatı 250 USDT ve kaldıraç 10x'tir; Piyasa > Risk ayarından teminat 1–1000 USDT, kaldıraç 1x–125x arasında düzenlenebilir.
 - Öne çıkan sinyal kartlarından LONG veya SHORT yönünü seçerek manuel sanal işlem açılabilir; güncel fiyat gerekir. Uygulama gerçek emir göndermez.
@@ -25,9 +25,9 @@
 ## Derleme
 Android Studio, JDK 17+, Android SDK Platform 35 ve Android Gradle Plugin 8.7.3 gerekir.
 Yerel debug derlemesi: `gradle :app:assembleDebug`.
-Kurulum dosyası: `CINAR-06-v3.3.12.apk`.
+Kurulum dosyası: `CINAR-06-v3.3.14.apk`.
 
-GitHub Actions iş akışı `.github/workflows/build-apk.yml` içindedir. `main` veya `master` dalına push edildiğinde debug APK oluşturur ve `CINAR-06-v3.3.12-apk` artifact'i olarak yayımlar. APK'yı artifact ZIP'inden çıkarıp kurun. CI debug anahtarı her derlemede değiştiğinden güncelleme sırasında imza uyuşmazlığı olabilir; bu durumda eski uygulamayı kaldırıp yeni APK'yı kurun.
+GitHub Actions iş akışı `.github/workflows/build-apk.yml` içindedir. `main` veya `master` dalına push edildiğinde debug APK oluşturur ve `CINAR-06-v3.3.14-apk` artifact'i olarak yayımlar. APK'yı artifact ZIP'inden çıkarıp kurun. CI debug anahtarı her derlemede değiştiğinden güncelleme sırasında imza uyuşmazlığı olabilir; bu durumda eski uygulamayı kaldırıp yeni APK'yı kurun.
 
 ## Test sınırı
 Bu çalışma ortamında Android SDK/Gradle yüklü değilse gerçek APK derlemesi ve fiziksel cihaz testi yapılamaz. GitHub Actions başarılı olursa APK artifact olarak indirilebilir. İlk kurulumda internet erişimi gerekir.
@@ -36,7 +36,7 @@ Bu çalışma ortamında Android SDK/Gradle yüklü değilse gerçek APK derleme
 - Telefonda görünen ad: ÇINAR-06
 - Uygulama simgesi yazısı: CNR
 - Paket kimliği: `com.cemil.sanalbot`
-- Sürüm: 3.3.12
+- Sürüm: 3.3.14
 - Kurulum paketi dosya adı (yeniden adlandırma): `CINAR-06.apk`
 
 ## 3.3.0
@@ -69,6 +69,15 @@ Bu çalışma ortamında Android SDK/Gradle yüklü değilse gerçek APK derleme
 - Açılıştan sonraki 30 dakikada erken stop koruması uygulandı.
 - Varsayılan kaldıraç 10x'e düşürüldü; koruyucu stop %1,8 ve hedef %3,6 yapıldı.
 - Bir sembol kapandıktan sonra tekrar açılma süresi 6 saat yapıldı.
+
+## 3.3.13
+- Otomatik açılış hacmi hesaplanmadan yürütme filtresine verilme hatası düzeltilerek pozisyon açılmaması sorunu giderildi.
+- Yürütme filtresi düşük hacim, aşırı ATR ve zayıf momentumla birlikte eleniyor.
+- Aynı sembol tekrar açılma bekleme süresi 1 saate indirildi.
+
+## 3.3.14
+- Kullanıcı talebi doğrultusunda otomatik işlem açılışı tekrar yalnızca 6/6 teyit puanına bağlandı.
+- 1.5x göreli hacim, ATR, RSI, EMA, MACD ve momentum koşulları birlikte doğrulanır.
 
 ## 3.3.1
 - Tüm aktif USDT-M sürekli sözleşmeleri daha geniş gruplar halinde taranır ve puanına göre sıralanır.

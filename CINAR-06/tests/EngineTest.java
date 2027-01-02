@@ -32,6 +32,7 @@ public class EngineTest {
   if (MarketEngine.higherTimeframeConfirmed(increasing, "LONG")) throw new AssertionError("overbought 4h confirmation");
   if (!MarketEngine.executionConfirmed(trend, "LONG", 1.8, 1.0)) throw new AssertionError("execution quality");
   if (MarketEngine.executionConfirmed(increasing, "LONG", 1.8, 1.0)) throw new AssertionError("weak execution rejection");
+  if (MarketEngine.executionConfirmed(trend, "LONG", 0.4, 1.0)) throw new AssertionError("low volume rejection");
 
   DemoEngine d = new DemoEngine();
   if (!d.open("BTCUSDT", "LONG", 100)) throw new AssertionError("open");

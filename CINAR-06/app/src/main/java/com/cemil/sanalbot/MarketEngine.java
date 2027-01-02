@@ -49,7 +49,7 @@ public final class MarketEngine {
   int rising=0;
   for(int i=c.size()-4;i<c.size();i++)if((c.get(i)-c.get(i-1))*direction>0)rising++;
   double momentum=(price-c.get(c.size()-7))/c.get(c.size()-7)*100.0*direction;
-  return rising>=2&&momentum>=0.4;
+  return rising>=1&&momentum>=0.1;
  }
  /** MACD(12,26,9) histogram. */
  public static double macdHist(List<Double> c){if(c.size()<35)return Double.NaN;List<Double> m=new ArrayList<>();for(int i=26;i<=c.size();i++){List<Double> s=c.subList(0,i);m.add(ema(s,12)-ema(s,26));}return m.get(m.size()-1)-ema(m,9);}
