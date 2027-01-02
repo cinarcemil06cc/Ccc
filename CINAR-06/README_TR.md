@@ -16,7 +16,7 @@
 
 ## Demo varsayımları
 - Varsayılan işlem başı teminat 250 USDT, kaldıraç 10x'tir; ikisi uygulama içinden değiştirilebilir. Nominal tutar teminat × kaldıraçtır. Birden fazla açık pozisyon toplam serbest bakiyeyi aşamaz.
-- Açılıştan sonraki 30 dakika erken stop korunmasıdır. Sonrasında fiyatta aleyhe %1,8 giderse koruyucu stop; lehe %3,6 giderse hedef kapanışı uygulanır. Kâr %1'e ulaştıktan sonra ATR'ye göre ayarlanan (en az %1, en çok %4) iz süren stop uygulanır.
+- Koruyucu stop (%1,8 aleyhe hareket), hedef (%3,6 lehe hareket) ve kârı koruyan ATR iz süren stop, pozisyon açıldığı andan itibaren her fiyat kontrolünde etkindir; stop-loss'u geciktiren bir bekleme süresi yoktur.
 - Açık pozisyonun ters yönünde yeterli puanlı sinyal iki ayrı kapanmış 1 saatlik mumda doğrulanırsa ve tahmini açılış/kapanış ücretlerinden sonra pozisyon kârdaysa kapatılır. Tek mumluk sinyal veya küçük geri çekilme tek başına kapanış oluşturmaz. Ters sinyal zarardaki pozisyonu erken kapatmaz; sabit koruyucu stop çalışmaya devam eder.
 - Açılış/kapanış komisyonu varsayımı işlem nominalinin %0,05'i.
 - Fonlama, slipaj, kademeli likidasyon, emir defteri derinliği ve ani fiyat boşlukları tam modellenmez. Sinyaller yatırım tavsiyesi veya kâr vaadi değildir.
@@ -25,9 +25,9 @@
 ## Derleme
 Android Studio, JDK 17+, Android SDK Platform 35 ve Android Gradle Plugin 8.7.3 gerekir.
 Yerel debug derlemesi: `gradle :app:assembleDebug`.
-Kurulum dosyası: `CINAR-06-v3.3.14.apk`.
+Kurulum dosyası: `CINAR-06-v3.3.15.apk`.
 
-GitHub Actions iş akışı `.github/workflows/build-apk.yml` içindedir. `main` veya `master` dalına push edildiğinde debug APK oluşturur ve `CINAR-06-v3.3.14-apk` artifact'i olarak yayımlar. APK'yı artifact ZIP'inden çıkarıp kurun. CI debug anahtarı her derlemede değiştiğinden güncelleme sırasında imza uyuşmazlığı olabilir; bu durumda eski uygulamayı kaldırıp yeni APK'yı kurun.
+GitHub Actions iş akışı `.github/workflows/build-apk.yml` içindedir. `main` veya `master` dalına push edildiğinde debug APK oluşturur ve `CINAR-06-v3.3.15-apk` artifact'i olarak yayımlar. APK'yı artifact ZIP'inden çıkarıp kurun. CI debug anahtarı her derlemede değiştiğinden güncelleme sırasında imza uyuşmazlığı olabilir; bu durumda eski uygulamayı kaldırıp yeni APK'yı kurun.
 
 ## Test sınırı
 Bu çalışma ortamında Android SDK/Gradle yüklü değilse gerçek APK derlemesi ve fiziksel cihaz testi yapılamaz. GitHub Actions başarılı olursa APK artifact olarak indirilebilir. İlk kurulumda internet erişimi gerekir.
@@ -36,7 +36,7 @@ Bu çalışma ortamında Android SDK/Gradle yüklü değilse gerçek APK derleme
 - Telefonda görünen ad: ÇINAR-06
 - Uygulama simgesi yazısı: CNR
 - Paket kimliği: `com.cemil.sanalbot`
-- Sürüm: 3.3.14
+- Sürüm: 3.3.15
 - Kurulum paketi dosya adı (yeniden adlandırma): `CINAR-06.apk`
 
 ## 3.3.0
@@ -78,6 +78,9 @@ Bu çalışma ortamında Android SDK/Gradle yüklü değilse gerçek APK derleme
 ## 3.3.14
 - Kullanıcı talebi doğrultusunda otomatik işlem açılışı tekrar yalnızca 6/6 teyit puanına bağlandı.
 - 1.5x göreli hacim, ATR, RSI, EMA, MACD ve momentum koşulları birlikte doğrulanır.
+
+## 3.3.15
+- Pozisyon açılışından sonraki 30 dakikalık koruma beklemesi kaldırıldı; sabit stop-loss, hedef ve iz süren stop ilk fiyat kontrolünden itibaren etkin.
 
 ## 3.3.1
 - Tüm aktif USDT-M sürekli sözleşmeleri daha geniş gruplar halinde taranır ve puanına göre sıralanır.

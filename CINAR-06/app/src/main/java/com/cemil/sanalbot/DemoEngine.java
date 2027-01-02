@@ -4,7 +4,6 @@ import java.util.*;
 /** Paper-only futures ledger. Never sends exchange orders. */
 public final class DemoEngine {
  public static final double START_BALANCE=1000,LEVERAGE=10,MARGIN_FRACTION=0.05,STOP_MOVE=0.018,TAKE_MOVE=0.036,FEE_RATE=0.0005;
- public static final long MINIMUM_HOLD_MS=30L*60*1000;
  public static final int MAX_POSITIONS=3;
  public static final class Position {
   public final String symbol,side;public final double entry,qty,margin;public final boolean manual;
@@ -66,9 +65,6 @@ public final class DemoEngine {
   if(validAtr(atrPct))p.atrPct=atrPct;
   double move=(mark-p.entry)/p.entry*(p.side.equals("LONG")?1:-1);
   if(move>p.peakMove)p.peakMove=move;
-   long positionAge=System.currentTimeMillis()-p.openedAt;
-   boolean matured=p.openedAt<=0||positionAge>=MINIMUM_HOLD_MS;
-   if(!matured)return false;
   if(move>=TAKE_MOVE){close(p,mark,"HEDEF");return true;}
   if(move<=-STOP_MOVE){close(p,mark,"STOP");return true;}
   double trailDistance=Math.max(0.01,Math.min(0.04,p.atrPct*1.5/100.0));

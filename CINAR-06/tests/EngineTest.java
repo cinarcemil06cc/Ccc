@@ -52,8 +52,8 @@ public class EngineTest {
 
   DemoEngine liveEntry = new DemoEngine();
   if (!liveEntry.open("BTCUSDT", "LONG", 101, 0.5)) throw new AssertionError("live entry open");
-  if (liveEntry.update("BTCUSDT", 98)) throw new AssertionError("minimum hold must prevent immediate stop");
-  if (liveEntry.openCount() != 1) throw new AssertionError("live entry remains open");
+  if (!liveEntry.update("BTCUSDT", 98)) throw new AssertionError("protective stop must be active immediately");
+  if (liveEntry.openCount() != 0 || !"STOP".equals(liveEntry.history().get(0).reason)) throw new AssertionError("immediate stop closes at the protective threshold");
 
   DemoEngine configurable = new DemoEngine();
   if (Math.abs(configurable.marginPerTrade()-250)>1e-8) throw new AssertionError("default margin");
